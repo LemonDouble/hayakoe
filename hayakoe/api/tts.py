@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import threading
 from pathlib import Path
 from typing import Optional, Union
@@ -31,7 +32,11 @@ _BERT_PREFIX = {"onnx": "onnx/bert/q8", "pytorch": "pytorch/bert/fp32"}
 
 def _backend_for(device: str) -> str:
     """device 문자열로 백엔드를 판정한다 (``"pytorch"`` | ``"onnx"``)."""
-    return "pytorch" if device.startswith("cuda") else "onnx"
+    if device == "cpu":
+        return "onnx"
+    if re.fullmatch(r"cuda(:\d+)?", device):
+        return "pytorch"
+    raise ValueError(f"device 는 'cpu', 'cuda', 'cuda:N' 중 하나여야 합니다: {device!r}")
 
 
 def _speaker_prefix(backend: str, name: str) -> str:
