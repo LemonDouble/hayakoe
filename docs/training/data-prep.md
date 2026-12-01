@@ -43,7 +43,7 @@ uv run poe preprocess
 
 ```text
 ERROR:    [Errno 98] error while attempting to bind on address
-('0.0.0.0', 8000): address already in use
+('127.0.0.1', 8000): address already in use
 ```
 
 `--port` 옵션으로 비어 있는 다른 포트를 지정해서 다시 실행하면 됩니다 (예: 8123).
