@@ -29,7 +29,7 @@ features:
     link: /quickstart/benchmark#라즈베리파이-4b-에서는-어떨까
     linkText: 라즈베리파이 벤치마크
   - title: 메모리 82% 절감
-    details: "Style-Bert-VITS2 대비 CPU RAM 82%, GPU VRAM 70% 절감.<br>1 화자 기준 CPU 모드 약 1.4 GB RAM, GPU 모드 약 1.7 GB VRAM."
+    details: "Style-Bert-VITS2 대비 CPU RAM 82%, GPU VRAM 61% 절감.<br>1 화자 기준 CPU 모드 약 1.4 GB RAM, GPU 모드 약 1.7 GB VRAM."
     link: /deep-dive/onnx-optimization
     linkText: 어떻게 했나
   - title: 다화자도 가볍게
