@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any
 
 import torch
 from numpy.typing import NDArray
@@ -70,15 +70,8 @@ def get_text(
     text: str,
     hps: HyperParameters,
     device: str,
-    given_phone: Optional[list[str]] = None,
-    given_tone: Optional[list[int]] = None,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    norm_text, phone, tone, language, word2ph = prepare_phone_sequences(
-        text,
-        hps,
-        given_phone=given_phone,
-        given_tone=given_tone,
-    )
+    norm_text, phone, tone, language, word2ph = prepare_phone_sequences(text, hps)
 
     ja_bert = extract_bert_feature(
         norm_text,
@@ -105,8 +98,6 @@ def infer(
     hps: HyperParameters,
     net_g: SynthesizerTrnJPExtra,
     device: str,
-    given_phone: Optional[list[str]] = None,
-    given_tone: Optional[list[int]] = None,
 ) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     """PyTorch 추론: 텍스트 → 오디오.
 
@@ -114,13 +105,7 @@ def infer(
         ``(audio, phone_ids, durations)``. ``durations`` 는 phoneme 별 frame 수로,
         합성에 실제로 쓰인 attention path 에서 복원하므로 오디오와 정확히 맞는다.
     """
-    ja_bert, phones, tones, lang_ids = get_text(
-        text,
-        hps,
-        device,
-        given_phone=given_phone,
-        given_tone=given_tone,
-    )
+    ja_bert, phones, tones, lang_ids = get_text(text, hps, device)
 
     with torch.no_grad():
         x_tst = phones.to(device).unsqueeze(0)

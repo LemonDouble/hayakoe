@@ -7,14 +7,9 @@ intersperse 와 word2ph 보정처럼 어긋나면 BERT feature 정렬이 깨지�
 
 from __future__ import annotations
 
-from typing import Optional
-
 from hayakoe.constants import Languages
 from hayakoe.models.hyper_parameters import HyperParameters
-from hayakoe.nlp import (
-    clean_text_with_given_phone_tone,
-    cleaned_text_to_sequence,
-)
+from hayakoe.nlp import clean_text, cleaned_text_to_sequence
 
 
 def intersperse(lst: list, item) -> list:
@@ -27,8 +22,6 @@ def intersperse(lst: list, item) -> list:
 def prepare_phone_sequences(
     text: str,
     hps: HyperParameters,
-    given_phone: Optional[list[str]] = None,
-    given_tone: Optional[list[int]] = None,
 ) -> tuple[str, list[int], list[int], list[int], list[int]]:
     """클린 텍스트 → 음소/톤/언어 시퀀스 변환 (add_blank·word2ph 보정 포함).
 
@@ -36,11 +29,9 @@ def prepare_phone_sequences(
         ``(norm_text, phone, tone, language, word2ph)`` — BERT 특징 추출 직전
         까지의 전처리 결과.
     """
-    norm_text, phone, tone, word2ph = clean_text_with_given_phone_tone(
+    norm_text, phone, tone, word2ph = clean_text(
         text,
         Languages.JP,
-        given_phone=given_phone,
-        given_tone=given_tone,
         use_jp_extra=hps.version.endswith("JP-Extra"),
         raise_yomi_error=False,
     )
