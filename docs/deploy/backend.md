@@ -3,8 +3,8 @@
 HayaKoe 는 CPU (ONNX Runtime) 와 GPU (PyTorch) 두 백엔드를 지원합니다. 코드 레벨에서는 `device` 파라미터 하나 차이입니다.
 
 ```python
-tts_cpu = TTS(device="cpu").load("tsukuyomi").prepare()
-tts_gpu = TTS(device="cuda").load("tsukuyomi").prepare()
+tts_cpu = TTS(device="cpu").load("tsukuyomi_chan").prepare()
+tts_gpu = TTS(device="cuda").load("tsukuyomi_chan").prepare()
 ```
 
 다만 **설치 프로파일부터 다릅니다** — CPU 는 `pip install hayakoe` 만으로 되지만, GPU 는 `hayakoe[gpu]` + PyTorch CUDA 빌드가 추가로 필요합니다. 한 환경에 양쪽을 같이 깔아 돌리는 것도 가능하지만, 실제 배포에서는 대개 타겟 환경에 맞춰 **한쪽만** 설치합니다 (자세한 건 [설치 — CPU vs GPU](/quickstart/install)).
