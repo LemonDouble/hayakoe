@@ -108,7 +108,7 @@ Synthesizer 內部模組。**可逆 (invertible) 變換**,正向·反向都可�
 正式名稱是 **Normalizing Flow**。
 
 ::: warning Flow 與量化
-HayaKoe 不將 Synthesizer 降到 FP16 的主要原因在於 Flow。Flow 的 `rational_quadratic_spline` 運算在 FP16 下因浮點誤差導致 assertion error。
+HayaKoe 不將 Synthesizer 降到 FP16 的主要原因在於 flow 運算。問題不在上述的 Flow 模組,而在 SDP 內部的 flow 層所使用的 `rational_quadratic_spline` 運算,它在 FP16 下因浮點誤差導致 assertion error。
 
 Synthesizer INT8 因另外的原因排除 — 以 Conv1d 為中心的結構不適合 PyTorch dynamic quantization 自動套用,static quantization 實作複雜度高。
 :::

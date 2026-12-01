@@ -22,7 +22,7 @@ tts_gpu = TTS(device="cuda").load("tsukuyomi_chan").prepare()
 - **沒有 GPU 的伺服器環境** — 在一般 Web 託管、VPS、託管容器平台等沒有 CUDA 支援的環境中直接執行。
 - **需要最小化映像檔大小的場景** — PyTorch + CUDA 堆疊在數 GB 級別,而僅包含 ONNX Runtime 的映像檔可縮減至數百 MB。
 - **低並發請求的工作負載** — 個人專案或內部工具等並發負載不大的情況下,僅 CPU 也能確保足夠的處理量。
-- **需要短冷啟動時間時** — ONNX 路徑行程啟動後 `prepare()` 立即完成,可以馬上開始合成。GPU 路徑的預設值同樣很快,但如果開啟 `compile=True`,需要在首次推論(`warmup=True` 時在 `prepare()` 內,否則在第一個請求)承受約 80 秒的 BERT 編譯時間,在自動擴縮·無伺服器環境中體感差異很大。
+- **需要短冷啟動時間時** — ONNX 路徑的 `prepare()` 很快就能完成,因此行程一啟動就能接收合成請求。GPU 路徑的預設值同樣很快,但如果開啟 `compile=True`,需要在首次推論(`warmup=True` 時在 `prepare()` 內,否則在第一個請求)承受約 80 秒的 BERT 編譯時間,在自動擴縮·無伺服器環境中體感差異很大。
 
 ::: details CPU 路徑構成
 - **BERT** — `bert_q8.onnx` (Q8 量化 DeBERTa), ONNX Runtime `CPUExecutionProvider`
@@ -48,7 +48,7 @@ GPU 後端的首次 `prepare()` 可能因交織模型下載而耗時較久,開�
 
 在實際服務中建議透過以下兩種方式提前支付此成本。
 
-- **Docker 建置時 `pre_download()`** — 在建置階段將權重烘焙到映像檔中,執行時 `prepare()` 無需 HF · S3 存取直接從快取載入。映像檔啟動後立即無網路延遲地進行初始化。(→ [Docker 映像檔](/zh-TW/deploy/docker))
+- **Docker 建置時 `pre_download()`** — 在建置階段將權重烘焙到映像檔中,執行時 `prepare()` 無需 HF · S3 存取直接從快取載入。容器一啟動就能無網路延遲地進行初始化。(→ [Docker 映像檔](/zh-TW/deploy/docker))
 - **`prepare(warmup=True, compile=True)`** — 在 prepare 時預先執行虛擬推論,將 BERT 編譯和 cuDNN 初始化提前到 prepare 階段。prepare 本身更久但 **第一個實際請求不承擔 warmup 成本**。(→ [FastAPI 整合](/zh-TW/deploy/fastapi))
 :::
 

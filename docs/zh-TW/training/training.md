@@ -102,7 +102,7 @@ HayaKoe TTS 模型從訓練到部署全程引導。
 | 3. 風格向量 | 從每段語音中擷取話者的聲音特徵(音色·說話方式)為向量(pyannote 嵌入)。 | `<wav>.npy` (NaN 檔案自動刪除) |
 | 4. 預設風格 | 將上述向量的平均值儲存為話者的「標準風格」。 | `exports/<model>/style_vectors.npy`, `config.json` |
 
-完成判定透過檔案數量比對進行。
+各步驟的完成與否依產出判定。文字前處理檢查 `train.list` 的欄位數,BERT 嵌入與風格向量檢查每段語音的檔案數量,預設風格檢查 `style_vectors.npy` 是否存在。
 :::
 
 ## 編輯訓練設定
@@ -198,14 +198,16 @@ HayaKoe TTS 模型從訓練到部署全程引導。
 - **建議**: 0~3 輪。如果訓練初期不穩定可嘗試設為 1~2。
 
 #### `train.freeze_JP_bert` — 凍結 JP BERT 編碼器
-固定理解文字的部分(BERT)的權重。
+固定文字編碼器中接收 BERT 嵌入並進行轉換的層(`bert_proj`)的權重。
 
-- **開啟**: 保留 BERT 已學習的日語知識。資料較少時(約 200 句以下)有效防止過擬合,速度與記憶體也會改善。
-- **關閉**: BERT 也一起微調,資料充分時可以學到更自然的發音與韻律。
+BERT 本身會在前處理中預先計算好嵌入,因此無論此設定如何都不會被訓練。
+
+- **開啟**: 維持預訓練模型反映 BERT 嵌入的方式不變。資料較少時(約 200 句以下)有效防止過擬合。
+- **關閉**: 這一層也會一起微調,資料充分時可以學到更自然的發音與韻律。
 - **建議**: 200 句以下 → ON,500 句以上 → OFF。
 
 #### `train.freeze_style` — 凍結風格編碼器
-固定表達話者說話方式/情緒的風格編碼器權重。
+固定文字編碼器中接收風格向量並進行轉換的層(`style_proj`)的權重。
 
 - **開啟**: 保留現有的風格表現力。資料較少或想保持現有情感表現力時有用。
 - **關閉**: 自由學習新話者的風格特徵。
@@ -214,7 +216,7 @@ HayaKoe TTS 模型從訓練到部署全程引導。
 #### `train.freeze_decoder` — 凍結解碼器
 固定最終生成語音的解碼器權重。
 
-- **開啟**: 語音生成部分不變,僅訓練文字剖析部分。訓練更快但音質改善幅度受限。
+- **開啟**: 語音生成部分不變,僅訓練解碼器以外的其餘部分。訓練更快但音質改善幅度受限。
 - **關閉**: 解碼器也一起訓練,可以產出適合該話者的音質。
 - **建議**: 一般設為 OFF。除非特殊情況無需開啟。
 :::
@@ -260,7 +262,7 @@ HayaKoe TTS 模型從訓練到部署全程引導。
 :::
 
 ::: details 內部機制 — 訓練開始時發生的事
-1. **預訓練模型自動下載** — 從 `hf://lemondouble/hayakoe/pretrained/<name>` 下載 `G_0.safetensors`, `D_0.safetensors`, `WD_0.safetensors` 到快取。如果已有 `G_*.pth` 檢查點則判斷為「恢復模式」並跳過。
+1. **預訓練模型自動下載** — 從 `hf://lemondouble/hayakoe/pretrained/<name>` 下載 `G_0.safetensors`, `D_0.safetensors`, `WD_0.safetensors` 到訓練目錄(`training/`)。如果已有 `G_*.pth` 檢查點則判斷為「恢復模式」並跳過。
 2. **訓練行程啟動** — 透過 `torch.distributed.run` 子行程啟動 `train_ms_jp_extra.py`(SBV2 原始移植)。`nproc_per_node` 值直接傳遞。
 3. **TensorBoard 自動執行** — 指向訓練目錄的 TensorBoard 同時啟動。
 
@@ -272,7 +274,7 @@ HayaKoe TTS 模型從訓練到部署全程引導。
 訓練完成後資料集目錄下會填充兩個路徑。
 
 - **`training/`** — 訓練中間快照(檢查點·TensorBoard 日誌)。佔用磁碟較多,訓練後不需要的檢查點可以刪除。
-- **`exports/<model_name>/`** — 作為部署與評估基準的最終模型。下一步([③ 品質報告](/zh-TW/training/quality-check),[④ 部署](/zh-TW/training/publish))讀取此目錄。
+- **`exports/<model_name>/`** — 用於部署與評估的推論用模型。每次儲存檢查點時會新增一個 `*.safetensors`,下一步([③ 品質報告](/zh-TW/training/quality-check),[④ 部署](/zh-TW/training/publish))讀取此目錄。
 
 ::: details 內部機制 — 目錄結構
 ```

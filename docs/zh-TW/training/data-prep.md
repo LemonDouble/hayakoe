@@ -83,7 +83,7 @@ uv run poe preprocess --port 8123
 
 進入影片詳情頁面後,頂部顯示 6 步進度條,透過下方 **NEXT STEP** 卡片的按鈕逐步執行目前步驟。
 
-每步完成後會自動變為「已完成」,下一步隨即開啟。
+每步完成後進度條上會自動加上完成標記(✓),下一步隨即開啟。
 
 中途中斷再次進入時會從剩餘步驟繼續。
 
@@ -96,9 +96,9 @@ uv run poe preprocess --port 8123
 擷取完成後繼續下一步即可。
 
 ::: details 內部機制
-內部使用 FFmpeg 擷取 `extracted.wav` 檔案。
+使用 FFmpeg 將音訊轉換為 44.1 kHz 單聲道 wav,儲存為 `extracted.wav`。
 
-如果上傳的檔案已是 mp3·wav·flac 等音訊檔案,內容保持不變僅轉換格式為 wav。
+即使上傳的檔案已是 mp3·wav·flac 等音訊檔案,也會以相同方式轉換。
 :::
 
 ### 2. 背景音去除
@@ -129,7 +129,7 @@ uv run poe preprocess --port 8123
 ::: details 內部機制
 使用 Silero VAD 偵測語音活動區間,按上述參數分割後將結果儲存為 `vad.json` 與 `segments/unclassified/*.wav`。
 
-重新執行時 `segments/unclassified/` 會被覆寫。
+重新執行時會刪除既有的 `segments/` 並重新建立,之後步驟(分類·轉錄·審核)的結果也會一併刪除。
 :::
 
 ### 4. 分類
@@ -199,9 +199,15 @@ uv run poe preprocess --port 8123
 不過,有轉錄結果(`transcription.json`)的影片無論是否審核都會全部納入資料集,因此請在所有影片審核完成後再按下。
 
 ::: info 重新生成資料集時
-只會重新建立各說話人的音訊(`audio/`)和清單檔案(`esd.list`、`train.list`、`val.list`)。
+只會重新建立各說話人的音訊(`audio/`)、清單檔案(`esd.list`、`train.list`、`val.list`)和 `config.json`。
 
-同一目錄中的訓練檢查點(`training/`)、匯出的模型(`exports/`)、ONNX 檔案都會保留。如果資料有大幅變動,請不要從既有檢查點接續訓練,而是從頭重新訓練。
+`config.json` 也會以預設值重新建立,因此在 `訓練設定編輯` 中修改過的值會被重設。
+
+同一目錄中的訓練檢查點(`training/`)、匯出的模型(`exports/`)、ONNX 檔案都會保留。
+
+不過由資料計算出的平均風格向量(`exports/<model>/style_vectors.npy`)會一併刪除,因此需要在 [② 前處理 & 訓練](/zh-TW/training/training) 中重新執行前處理。
+
+如果資料有大幅變動,請不要從既有檢查點接續訓練,而是從頭重新訓練。
 :::
 
 只需指定 `val_ratio` 一個值即可自動生成訓練資料集(預設 0.1)。
@@ -238,7 +244,7 @@ data/dataset/<speaker>/
 - `data.sampling_rate: 44100`, `num_styles: 7`
 - `style2id`: Neutral / Happy / Sad / Angry / Fear / Surprise / Disgust
 
-這些值可以在 ② 前處理 & 訓練步驟的 `訓練設定編輯` 中修改。
+其中 `train.*` 值可以在 ② 前處理 & 訓練步驟的 `訓練設定編輯` 中修改。
 :::
 
 ::: details 內部機制 — `data/` 根目錄完整結構

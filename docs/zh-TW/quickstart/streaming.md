@@ -14,7 +14,7 @@ HayaKoe 支援 **不一次性合成全部長文本,而是每合成完一個句�
 
 而 `stream()` 在第一個句子完成的瞬間就會立即傳遞該 chunk。
 
-在播放第一個句子的同時後續句子繼續合成,因此感知延遲大大降低。
+在播放第一個句子的同時可以接著合成下一個句子,因此感知延遲大大降低。
 
 ## 基本 — 按句子接收 chunk
 
@@ -53,7 +53,7 @@ for chunk in speaker.stream(text, speed=0.95, style="Happy"):
 
 CPU (ONNX) 和 GPU (PyTorch) 兩種後端都使用 Duration Predictor 預先預測句子邊界 pause,並反映到各 chunk 之間的間隔中。
 
-ONNX 後端使用訓練時一同匯出的獨立 `duration_predictor.onnx` 模型在 CPU 會話上執行。
+ONNX 後端使用將說話人匯出為 ONNX 時與 Synthesizer 一同匯出的獨立 `duration_predictor.onnx` 模型,在 CPU 會話上執行。
 
 兩種路徑都套用了 80ms 的下限,即使預測值過短也不會拼接得不自然。
 
@@ -81,10 +81,8 @@ async def tts(text: str):
 `to_bytes()` 返回單個 chunk 的**完整 WAV 檔案**。拼接多個 `to_bytes()` 會產生帶有多個頭的損壞串流——播放器只會播放第一句,或者完全無法播放。串流傳輸請使用 `stream_wav()` / `astream_wav()`。
 :::
 
-::: warning 生成器請消耗到底
-`stream()` / `astream()` 內部持有 per-speaker lock。
+::: info 不會阻塞同一說話人的其他請求
+`stream()` / `astream()` 只在合成一個句子的期間持有按說話人的 lock。
 
-如果同一說話人可能收到多個請求,請不要在中間丟棄生成器,而是用 `for` 循環遍歷完畢,或用 `try/finally` 保證 close。
-
-在消耗完畢或 close 時 lock 才會釋放。
+因此即使同一說話人收到大量請求,也會以句子為單位交替進行;即使緩慢消耗 chunk 或中途丟棄生成器,也不會阻塞其他請求。
 :::
