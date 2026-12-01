@@ -653,6 +653,7 @@ class Speaker:
 
     def _batch_bert_onnx(self, nlp_results: list[tuple]) -> list:
         """ONNX BERT 배치 추론."""
+        from hayakoe.models.infer_onnx import SHRINK_ARENA
         from hayakoe.nlp import bert_models
 
         tokenizer = bert_models.load_tokenizer()
@@ -660,7 +661,7 @@ class Speaker:
         clean_texts = self._bert_clean_texts(nlp_results)
 
         inputs = tokenizer(clean_texts, return_tensors="np", padding=True)
-        res = self._bert_session.run(None, {
+        res = self._bert_session.run(None, run_options=SHRINK_ARENA, input_feed={
             "input_ids": inputs["input_ids"],
             "attention_mask": inputs["attention_mask"],
         })[0]
@@ -702,6 +703,8 @@ class Speaker:
         sid, speed, sdp_ratio, noise, noise_w,
     ) -> tuple[NDArray, Optional[NDArray]]:
         """pre-computed BERT 특징으로 ONNX 합성. ``(audio, durations)`` 를 반환한다."""
+        from hayakoe.models.infer_onnx import SHRINK_ARENA
+
         x = np.array(phone_seq, dtype=np.int64)[np.newaxis, :]
         x_len = np.array([len(phone_seq)], dtype=np.int64)
         t = np.array(tone_seq, dtype=np.int64)[np.newaxis, :]
@@ -710,7 +713,7 @@ class Speaker:
         s = style_vec[np.newaxis, :].astype(np.float32)
         sid_arr = np.array([sid], dtype=np.int64)
 
-        output = self._synth_session.run(None, {
+        output = self._synth_session.run(None, run_options=SHRINK_ARENA, input_feed={
             "x": x, "x_lengths": x_len, "sid": sid_arr,
             "tone": t, "language": lang, "bert": b, "style_vec": s,
             "noise_scale": np.array([noise], dtype=np.float32),
@@ -860,7 +863,7 @@ class Speaker:
             durations_to_boundary_pauses,
             find_boundary_punct_positions,
         )
-        from hayakoe.models.infer_onnx import get_text_onnx
+        from hayakoe.models.infer_onnx import SHRINK_ARENA, get_text_onnx
 
         bert, phones, tones, lang_ids = get_text_onnx(
             text, self._hps, self._bert_session,
@@ -878,7 +881,7 @@ class Speaker:
         s = style_vec[np.newaxis, :].astype(np.float32)
         sid_arr = np.array([sid], dtype=np.int64)
 
-        durations = self._dp_session.run(None, {
+        durations = self._dp_session.run(None, run_options=SHRINK_ARENA, input_feed={
             "x": x, "x_lengths": x_len, "sid": sid_arr,
             "tone": t, "language": lang, "bert": b, "style_vec": s,
             "length_scale": np.array([length_scale], dtype=np.float32),

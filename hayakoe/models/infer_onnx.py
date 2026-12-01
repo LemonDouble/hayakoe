@@ -9,11 +9,18 @@ from __future__ import annotations
 from typing import Any, Optional
 
 import numpy as np
+import onnxruntime as ort
 from numpy.typing import NDArray
 
 from hayakoe.models.hyper_parameters import HyperParameters
 from hayakoe.models.text_preprocess import prepare_phone_sequences
 from hayakoe.nlp.japanese.g2p import text_to_sep_kata
+
+
+# run 이 끝날 때마다 CPU arena 를 줄인다. 그러지 않으면 가장 긴 요청 때 늘어난
+# 메모리를 세션마다 계속 보유한다.
+SHRINK_ARENA = ort.RunOptions()
+SHRINK_ARENA.add_run_config_entry("memory.enable_memory_arena_shrinkage", "cpu:0")
 
 
 def extract_bert_feature_onnx(
@@ -35,7 +42,7 @@ def extract_bert_feature_onnx(
     input_ids = inputs["input_ids"]
     attention_mask = inputs["attention_mask"]
 
-    res = onnx_session.run(None, {
+    res = onnx_session.run(None, run_options=SHRINK_ARENA, input_feed={
         "input_ids": input_ids,
         "attention_mask": attention_mask,
     })[0][0]  # [seq_len, hidden_dim]
@@ -111,7 +118,7 @@ def infer_onnx(
     s = style_vec[np.newaxis, :].astype(np.float32)  # [1, 256]
     sid_arr = np.array([sid], dtype=np.int64)        # [1]
 
-    output = synth_session.run(None, {
+    output = synth_session.run(None, run_options=SHRINK_ARENA, input_feed={
         "x": x,
         "x_lengths": x_lengths,
         "sid": sid_arr,
