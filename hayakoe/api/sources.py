@@ -182,6 +182,11 @@ class LocalSource:
     cache_dir: Path  # 사용 안 함, 인터페이스 일관성 위해 유지
 
     def fetch(self, prefix: str) -> Path:
+        if not self.root.exists():
+            raise FileNotFoundError(
+                f"로컬 소스 폴더가 없습니다: {self.root}. "
+                "HuggingFace 나 S3 라면 hf:// 또는 s3:// 를 붙이세요."
+            )
         path = self.root / prefix
         if not path.exists():
             raise FileNotFoundError(f"Local source missing: {path}")
