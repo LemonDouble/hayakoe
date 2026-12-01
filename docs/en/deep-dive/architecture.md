@@ -41,7 +41,7 @@ There are two trade-offs.
 
 First, the **inter-sentence pauses** that the original model naturally created during whole-text synthesis are lost due to splitting. This is resolved in the later [step 5: sentence boundary pause](#_5-sentence-boundary-pause-prediction) by reusing the Duration Predictor.
 
-Second, **on the GPU path, splitting incurs a speed penalty**. GPU synthesis time for a single sentence is already short. Splitting forces this short synthesis to repeat for each sentence count, plus the additional step of computing inter-sentence pause lengths. The result is more total time than whole-text synthesis.
+Second, **on the GPU path, splitting incurs a speed penalty**. GPU synthesis time for a single sentence is already short. Splitting forces this short synthesis to be done over several calls (the GPU path batches up to 4 sentences per call to reduce the number of calls), plus the additional step of computing inter-sentence pause lengths. The result is more total time than whole-text synthesis.
 
 HayaKoe maintains splitting as the default behavior because the quality benefit justifies this cost. On the CPU path, the cost of synthesizing long text whole is much greater, so splitting actually **benefits speed as well**.
 
@@ -59,13 +59,13 @@ Separately from G2P, the **raw text itself** is fed into the DeBERTa BERT to obt
 
 BERT features directly impact the Synthesizer's synthesis quality. Even with the same phoneme sequence, the intonation and stress vary depending on the context BERT observes.
 
-For example, the same response `そうですね` naturally sounds like a confident affirmation if preceded by a strong assertion, but an empathetic lingering tone if preceded by hesitation. G2P only sees the phoneme sequence and cannot distinguish between the two cases. BERT compresses the surrounding context and passes it to the Synthesizer so these differences are reflected in synthesis.
+For example, even for sentences that end with the same `そうですね`, it is natural to say it in a confident, affirming tone if the beginning expresses strong agreement (`確かにそうですね`), and in an empathetic, lingering tone if it expresses hesitation (`うーん、そうですね`). G2P only sees the phoneme sequence and cannot distinguish between the two cases. BERT compresses the surrounding context and passes it to the Synthesizer so these differences are reflected in synthesis.
 
 This is the core mechanism by which the Bert-VITS2 lineage produces more natural speech compared to the original VITS.
 
 A key structural feature is that **BERT is shared across all speakers**. BERT accounts for approximately 84% of total model parameters (~329M, ~1.2 GB at FP32) — it is the **largest single module**. In contrast, the per-speaker Synthesizer is 63M (~251 MB).
 
-This asymmetry makes the structure of loading BERT once and sharing it across all speakers decisive. Even when serving N speakers simultaneously, BERT is loaded only once and each speaker adds only 251 MB. This is why memory does not explode linearly in multi-speaker serving.
+This asymmetry makes the structure of loading BERT once and sharing it across all speakers decisive. Even when serving N speakers simultaneously, BERT is loaded only once and each speaker adds only 251 MB. This is why memory usage does not grow in multiples of the speaker count in multi-speaker serving.
 
 Additionally, when processing multiple sentences, they are **batched together for a single BERT call**. On GPU, this reduces kernel launch overhead with benefits proportional to sentence count. On CPU, the gain and loss are nearly zero, so the same path is maintained for code consistency across backends (-> [BERT GPU Retention & Batch Inference](./bert-gpu)).
 
@@ -73,7 +73,7 @@ Additionally, when processing multiple sentences, they are **batched together fo
 
 This is where the actual audio is produced. The input is `(phoneme sequence, accent, BERT embedding, style vector)`, and the output is **the waveform for that sentence**.
 
-The **style vector** is loaded from the speaker's `style_vectors.npy` at `.load(speaker)` time — a representation that compresses the speaker's speaking style and tone characteristics into a single vector. On each synthesis call, the vector corresponding to the `style` argument (default `Neutral`) is injected (-> [Glossary — Style Vector](./glossary#style-vector)).
+The **style vector** is a representation that compresses the speaker's speaking style and tone characteristics into a single vector — it is loaded from the speaker's `style_vectors.npy` when a speaker registered with `.load(speaker)` is prepared with `prepare()`. On each synthesis call, the vector corresponding to the `style` argument (default `Neutral`) is injected (-> [Glossary — Style Vector](./glossary#style-vector)).
 
 The Synthesizer is internally divided into four sub-modules, and text information flows through them in this order to become a waveform.
 
@@ -113,7 +113,7 @@ As a result, instead of a fixed 80ms silence, **pauses that naturally vary with 
 
 ### 6. Waveform Concatenation -> Final Output
 
-Finally, each sentence's waveform is concatenated in order, with silence samples of the length predicted in [step 5](#_5-sentence-boundary-pause-prediction) inserted between sentences.
+Finally, each sentence's waveform is concatenated in order, with silence samples inserted between sentences to match the length predicted in [step 5](#_5-sentence-boundary-pause-prediction).
 
 The final output is an `AudioResult` holding 44.1 kHz, single-channel, 16-bit PCM (`AudioResult.data` is an int16 NumPy array). Calling `.save()` writes it as a WAV file.
 

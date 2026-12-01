@@ -14,7 +14,7 @@ For a 15-second audio clip, the user hears nothing until synthesis completes.
 
 In contrast, `stream()` delivers each chunk as soon as the first sentence is ready.
 
-While the first sentence plays, the following sentences continue synthesizing in the background, significantly reducing perceived latency.
+While the first sentence plays, the next sentence can be synthesized, significantly reducing perceived latency.
 
 ## Basics — Receiving Chunks Per Sentence
 
@@ -53,7 +53,7 @@ This means simply concatenating or playing chunks in order produces the same bre
 
 Both CPU (ONNX) and GPU (PyTorch) use the Duration Predictor to predict sentence boundary pauses in advance and reflect them in each chunk gap.
 
-The ONNX backend runs a separate `duration_predictor.onnx` model exported during training as a CPU session.
+The ONNX backend runs a separate `duration_predictor.onnx` model, exported alongside the Synthesizer when the speaker is exported to ONNX, as a CPU session.
 
 Both paths apply a minimum floor of 80ms, so even if the predicted value is very short, sentences never sound unnaturally glued together.
 
@@ -81,10 +81,8 @@ Internally, it pulls each chunk from `stream()` in a separate thread and yields 
 `to_bytes()` returns a **complete WAV file** for a single chunk. Concatenating multiple `to_bytes()` outputs produces a broken stream with multiple headers — players will play only the first sentence, or refuse to play at all. Use `stream_wav()` / `astream_wav()` for streaming delivery.
 :::
 
-::: warning Fully consume the generator
-`stream()` / `astream()` hold a per-speaker lock internally.
+::: info Does not block other requests for the same speaker
+`stream()` / `astream()` hold the per-speaker lock only while synthesizing a single sentence.
 
-If multiple requests may target the same speaker, do not abandon the generator midway. Either iterate with a `for` loop until the end, or guarantee `close` with `try/finally`.
-
-The lock is released when the generator is exhausted or closed.
+So even when requests pile up on the same speaker, they take turns sentence by sentence, and consuming chunks slowly or abandoning the generator midway does not block other requests.
 :::

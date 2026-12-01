@@ -64,7 +64,7 @@ HF and S3 sources store under the same cache root. The local source does not cop
 
 The cache path is set via the `HAYAKOE_CACHE` environment variable, or defaults to `$CWD/hayakoe_cache` if unset.
 
-Cache policy is simple — reuse if the file exists, download fresh if not.
+Cache policy is simple — speaker and BERT files that have been fully downloaded before are reused without network access; if they are missing or only partially downloaded, they are downloaded fresh.
 
 ### BERT Source Separation
 
@@ -85,5 +85,5 @@ The default for both is `hf://lemondouble/hayakoe`.
 ## Improvement Results
 
 - Storage-specific branching code was removed from the engine core.
-- Adding a new storage backend only requires writing a single class implementing the `Source` protocol.
+- Adding a new storage backend requires writing a class implementing the `Source` protocol and adding a branch for its URI scheme to `parse_source()`.
 - The CLI's `publish` command also uses the same abstraction in the reverse direction (`upload`).

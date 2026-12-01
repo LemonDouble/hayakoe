@@ -102,7 +102,9 @@ Those lines are automatically excluded from training, but if data is scarce, che
 | 3. Style Vectors | Extracts voice characteristics (tone, speaking style) from each audio as vectors (pyannote embeddings). | `<wav>.npy` (NaN files auto-removed) |
 | 4. Default Style | Averages the above vectors as the speaker's "standard style". | `exports/<model>/style_vectors.npy`, `config.json` |
 
-Completion is determined by file count matching.
+Completion of each step is determined by its outputs.
+
+Text preprocessing checks the number of fields in `train.list`, BERT embeddings and style vectors check the number of per-audio files, and the default style checks whether `style_vectors.npy` exists.
 :::
 
 ## Edit Training Settings
@@ -198,14 +200,16 @@ A period at the start of training where the learning rate gradually increases fr
 - **Recommended**: 0-3 epochs. If training is unstable at the start, try 1-2.
 
 #### `train.freeze_JP_bert` — Freeze JP BERT Encoder
-Freezes the weights of the text understanding component (BERT).
+Freezes the weights of the layer in the text encoder that receives and transforms BERT embeddings (`bert_proj`).
 
-- **On**: Preserves BERT's existing Japanese language knowledge. Effective for preventing overfitting with small datasets (~200 sentences or fewer), and improves speed and memory usage.
-- **Off**: BERT is also fine-tuned together, allowing more natural pronunciation and intonation when data is sufficient.
+BERT itself is not trained regardless of this setting, because its embeddings are precomputed during preprocessing.
+
+- **On**: Keeps the way the pretrained model incorporated BERT embeddings unchanged. Effective for preventing overfitting with small datasets (~200 sentences or fewer).
+- **Off**: This layer is fine-tuned as well, allowing more natural pronunciation and intonation when data is sufficient.
 - **Recommended**: 200 sentences or fewer -> ON, 500 sentences or more -> OFF.
 
 #### `train.freeze_style` — Freeze Style Encoder
-Freezes the weights of the style encoder that represents speaking style and emotion.
+Freezes the weights of the layer in the text encoder that receives and transforms style vectors (`style_proj`).
 
 - **On**: Preserves existing style expressiveness. Useful when data is limited or you want to maintain existing emotional expression.
 - **Off**: Freely learns the new speaker's style characteristics.
@@ -214,7 +218,7 @@ Freezes the weights of the style encoder that represents speaking style and emot
 #### `train.freeze_decoder` — Freeze Decoder
 Freezes the weights of the decoder that generates the final audio.
 
-- **On**: Only the text interpretation part is trained, keeping the audio generation part unchanged. Training is faster but quality improvement is limited.
+- **On**: The audio generation part stays unchanged, and only the parts other than the decoder are trained. Training is faster but quality improvement is limited.
 - **Off**: The decoder is also trained, allowing audio quality tailored to the speaker.
 - **Recommended**: Generally OFF. No reason to freeze unless you have a special case.
 :::
@@ -260,7 +264,7 @@ It closes automatically when training finishes or is stopped with `Ctrl-C`.
 :::
 
 ::: details Internal details — What happens when training starts
-1. **Auto-download pretrained model** — Downloads `G_0.safetensors`, `D_0.safetensors`, `WD_0.safetensors` from `hf://lemondouble/hayakoe/pretrained/<name>` to cache. If `G_*.pth` checkpoints already exist, it enters "resume mode" and skips this.
+1. **Auto-download pretrained model** — Downloads `G_0.safetensors`, `D_0.safetensors`, `WD_0.safetensors` from `hf://lemondouble/hayakoe/pretrained/<name>` into the training directory (`training/`). If `G_*.pth` checkpoints already exist, it enters "resume mode" and skips this.
 2. **Launch training process** — Starts `train_ms_jp_extra.py` (SBV2 original port) as a `torch.distributed.run` subprocess. The `nproc_per_node` value is passed through directly.
 3. **Auto-start TensorBoard** — TensorBoard launches pointing at the training directory.
 
@@ -272,7 +276,7 @@ Estimated disk usage is a fixed estimate of 240MB per checkpoint.
 When training finishes, two paths under the dataset directory are populated.
 
 - **`training/`** — Training snapshots (checkpoints and TensorBoard logs). These consume significant disk space, so feel free to delete unnecessary checkpoints after training.
-- **`exports/<model_name>/`** — The final model used as the reference for deployment and evaluation. The next steps ([Step 3: Quality Report](/en/training/quality-check), [Step 4: Publish](/en/training/publish)) read from this directory.
+- **`exports/<model_name>/`** — The inference model used for deployment and evaluation. A `*.safetensors` file is added each time a checkpoint is saved, and the next steps ([Step 3: Quality Report](/en/training/quality-check), [Step 4: Publish](/en/training/publish)) read from this directory.
 
 ::: details Internal details — Directory structure
 ```

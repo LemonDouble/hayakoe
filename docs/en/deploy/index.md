@@ -15,7 +15,7 @@ Concurrency is handled automatically. `Speaker` has an internal `threading.Lock`
 ::: details GPU backend can prepare BERT torch.compile as well
 On the CUDA backend, `TTS.prepare(compile=True)` not only loads models but also applies `torch.compile` to the shared BERT (about 80 seconds of warmup for roughly 20% faster synthesis per sentence — recommended for long-running servers).
 
-Also setting `warmup=True` runs a dummy inference pass to pull the compilation cost forward into the prepare phase. This itself can take tens of seconds, so it must be done exactly once at app boot time. **Creating a new TTS per request triggers recompilation every time**, effectively paralyzing the server.
+Also setting `warmup=True` runs a dummy inference pass to pull the compilation cost forward into the prepare phase. This itself can take tens of seconds, so it must be done exactly once at app boot time. **Creating a new TTS per request repeats model loading and warmup every time**, effectively paralyzing the server.
 
 The CPU backend uses ONNX Runtime, so there is no separate compilation step and prepare is much faster.
 :::
@@ -26,7 +26,7 @@ The CPU backend uses ONNX Runtime, so there is no separate compilation step and 
 
 HayaKoe's recommended operational pattern is to **pack model weights entirely into the Docker image** so it starts immediately at runtime with no external network access.
 
-For this, it provides `TTS.pre_download(device=...)` — a method that "fills the cache without initializing." Calling it during the Docker build stage embeds all necessary speaker files into the image, so runtime containers never need to access HF or S3.
+For this, it provides `TTS.pre_download(device=...)` — a method that "fills the cache without initializing." Calling it during the Docker build stage embeds all BERT and speaker weights into the image, so runtime containers never need to access HF or S3.
 
 This is an especially clean pattern for offline environments, behind firewalls, or when you do not want to expose HF/S3 credentials to runtime containers.
 

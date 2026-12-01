@@ -42,7 +42,7 @@ An interactive menu lets you choose between **CPU (ONNX)**, **GPU (torch.compile
 
 It runs 2 warm-up rounds + 5 measurement rounds across short, medium, and long text lengths, then presents results in a table.
 
-After measurement, the same content is also saved as an HTML report under `benchmarks/`, which opens directly in your browser.
+After measurement, the same content is also saved as an HTML report under `benchmarks/`, and you are asked whether to open it in your browser.
 
 ::: tip Requires a repo clone
 `dev-tools` is not included in the pip package.
@@ -114,7 +114,7 @@ HayaKoe works as-is on arm64 environments. For reference, here are the benchmark
 | Medium | 13.042s | 4.1s | 0.3x |
 | Long   | 35.119s | 10.8s | 0.3x |
 
-At 0.3x speed (about 3 times slower than real-time), it is tight for interactive real-time UI use, but perfectly usable for offline batch synthesis or personal projects.
+At 0.3x speed (about 3 times slower than real-time), it falls short for interactive real-time UI use, but perfectly usable for offline batch synthesis or personal projects.
 
 ::: warning First-run model download may take a while (~10 minutes)
 On environments with slow SD card I/O and network like the Raspberry Pi, downloading BERT, Synthesizer, and style vector weights from HuggingFace alone can take **close to 10 minutes**.

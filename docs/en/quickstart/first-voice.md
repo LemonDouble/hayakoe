@@ -15,7 +15,7 @@ speaker = tts.speakers["jvnv-F1-jp"]
 speaker.generate("こんにちは、はじめまして。").save("hello.wav")
 ```
 
-`TTS()` only registers the engine specification.
+`TTS()` and `load()` only register the engine and speaker configuration.
 
 The actual model download to disk and loading into memory happens when `prepare()` is called.
 
@@ -24,9 +24,9 @@ The actual model download to disk and loading into memory happens when `prepare(
 ::: tip Running on GPU
 First, make sure the GPU extras are installed ([Installation — GPU Installation (CUDA)](./install#gpu-installation-cuda)).
 
-Then just change one thing: `TTS(device="cuda")`. The rest of the code stays the same.
+Then just replace `TTS()` with `TTS(device="cuda")`. The rest of the code stays the same.
 
-Just remember that the first call may be slightly slow.
+However, the first call may be slightly slow due to CUDA initialization.
 :::
 
 ## Multiple Sentences Work as-is
@@ -50,7 +50,7 @@ This means some speakers pause longer between sentences and some shorter — the
 
 To return audio directly as a response from a web server like FastAPI, use `to_bytes()`.
 
-The return value is a WAV-format byte stream.
+The return value is bytes containing an entire WAV file.
 
 ```python
 audio = speaker.generate("テストです。")

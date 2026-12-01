@@ -43,6 +43,18 @@ tts = (
 
 S3-compatible endpoints (MinIO, Cloudflare R2, etc.) can be specified via the `AWS_ENDPOINT_URL_S3` environment variable.
 
+## Viewing Internal Logs
+
+Following [loguru's library convention](https://loguru.readthedocs.io/en/stable/resources/recipes.html#configuring-loguru-to-be-used-by-a-library-or-an-application), HayaKoe emits no internal logs by default and does not change the host application's logging configuration.
+
+If you need internal logs such as model download and loading progress, turn them on yourself.
+
+```python
+from loguru import logger
+
+logger.enable("hayakoe")
+```
+
 ## How Much More Memory Does Loading Multiple Speakers Use
 
 Since BERT is shared across all speakers, the per-speaker increase is only the much lighter synthesizer portion.
@@ -99,6 +111,6 @@ bash docs/benchmarks/memory/run_all.sh
 - `run_one.py` runs one scenario and prints a single JSON line.
 - `run_all.sh` runs all scenarios in separate Python processes, collecting results into `results_<timestamp>.jsonl` beside the script.
 - RAM is measured by polling RSS with `psutil` every 50ms for the peak, and VRAM uses the `torch.cuda.max_memory_allocated()` value directly.
-- `gen*` scenarios call `torch.cuda.reset_peak_memory_stats()` after warmup to exclude torch.compile cold start from the peak.
+- Synthesis scenarios (`gen1`, `seq4`, `conc4`) call `torch.cuda.reset_peak_memory_stats()` after warmup to exclude torch.compile cold start from the peak.
 
 For the most accurate numbers, run the measurement on your own environment and compare.

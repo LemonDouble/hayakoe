@@ -82,7 +82,7 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 `warmup=True` runs a dummy inference pass in the CUDA backend to pull BERT compilation and cuDNN initialization costs forward into the prepare phase — **noticeably reducing latency on the first real request**.
 
-Creating a new `TTS()` per request triggers recompilation every time, making production service virtually impossible. Always maintain **exactly one instance for the app lifetime**.
+Creating a new `TTS()` per request repeats model loading and warmup every time, making production service virtually impossible. Always maintain **exactly one instance for the app lifetime**.
 
 ### 2. Async Handlers Use `agenerate` / `astream`
 
@@ -105,7 +105,7 @@ Always use the async wrappers in async handlers.
 
 `Speaker` has an internal `threading.Lock` that automatically serializes concurrent synthesis requests for the same speaker.
 
-- **Same speaker** -> Serial (inevitable since one GPU/CPU resource is shared)
+- **Same speaker** -> Serial (since they share the same model instance)
 - **Different speakers** -> Parallel (each speaker has its own lock)
 
 To run multiple speakers in parallel, just `load` them all in `build_tts_engine()` upfront. No additional pool or queue implementation is needed.

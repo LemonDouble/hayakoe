@@ -106,7 +106,7 @@ Japanese accent is expressed as "after which **mora** does the pitch drop once."
 
 A **mora** is the basic rhythmic unit of Japanese pronunciation and does not always equal the number of characters.
 
-Small `ッ` and `ャュョ` attach to the preceding mora to form one, while `ン` and the long vowel `ー` each count as one mora on their own.
+Small `ャュョ` attach to the preceding character to form one mora together, while small `ッ`, `ン`, and the long vowel `ー` each count as one mora.
 
 - `タンタンメン` — 6 morae (ta/n/ta/n/me/n)
 - `ハヤコエ` — 4 morae (ha/ya/ko/e)

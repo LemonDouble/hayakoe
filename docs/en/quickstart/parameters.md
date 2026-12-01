@@ -126,7 +126,7 @@ HayaKoe (and Style-Bert-VITS2) uses two types of duration predictors together.
 
 `sdp_ratio` is the blend ratio between the two, where **`0.0` uses DP only and `1.0` uses SDP only**.
 
-Higher values increase rhythm variation within sentences, and results differ with each run for the same text.
+Higher values increase rhythm variation within sentences, and the utterance length differs with each run for the same text.
 
 <SpeakerSampleGroup
   badge="つくよみちゃん"

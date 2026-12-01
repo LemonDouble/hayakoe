@@ -92,7 +92,7 @@ Both tools share the same `data/` folder, so datasets created in the GUI are aut
         'Convert the selected checkpoint to ONNX format.',
         'ONNX is a model format optimized for CPU inference, so it runs smoothly even on a regular laptop without a GPU.',
         'Upload the converted model to your choice of cloud storage like HuggingFace or S3, or a local directory.',
-        'Once uploaded, the hayakoe package can load and use it by speaker name alone.'
+        'Once uploaded, the hayakoe package can load and use it right away by specifying just the speaker name and where it was uploaded.'
       ],
       chips: ['ONNX Conversion', 'HuggingFace', 'S3', 'Local']
     }

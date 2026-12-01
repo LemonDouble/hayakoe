@@ -24,7 +24,7 @@ The smallest unit of sound that distinguishes meaning in speech.
 
 In English, "bat" and "pat" differ by only the first sound (b vs p) yet have completely different meanings. These **meaning-distinguishing sound units** are phonemes.
 
-Written characters and actual pronunciation often differ. For example, Japanese `今日` would be read character-by-character as "kon-nichi," but the actual pronunciation is "kyou." The number of characters and phonemes do not always match.
+Written characters and actual pronunciation often differ. For example, Japanese `今日` would be read character-by-character as "kon-nichi," but the actual pronunciation is "kyou," so you cannot tell the actual sound from the characters alone.
 
 TTS models receive phonemes, not characters, as input. If characters were used directly, the model would also need to learn all the pronunciation rules about "how to read in which context." Converting to phonemes first lets the model focus solely on "how to make this sound audible."
 
@@ -112,7 +112,7 @@ During training, it maps "ground truth audio latent -> text embedding space," an
 Its formal name is **Normalizing Flow**.
 
 ::: warning Flow and quantization
-The main reason HayaKoe does not lower the Synthesizer to FP16 is the Flow. Flow's `rational_quadratic_spline` operation causes floating-point assertion errors at FP16.
+The main reason HayaKoe does not lower the Synthesizer to FP16 lies in a flow operation. The culprit is not the Flow module above but the `rational_quadratic_spline` operation used by the flow layer inside the SDP, which causes floating-point assertion errors at FP16.
 
 Synthesizer INT8 was excluded for a separate reason — the Conv1d-centric structure means PyTorch dynamic quantization does not apply automatically, and static quantization has high implementation complexity.
 :::

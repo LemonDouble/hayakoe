@@ -7,9 +7,9 @@ On the GPU path, two key optimization points stand out.
 
 ## Why It Matters
 
-The original SBV2 fundamentally **synthesizes entire text in one pass** (`line_split=False`).
+The original SBV2 splits text only at line breaks for synthesis (`line_split=True` is the default), so text without line breaks is **synthesized in one pass**.
 
-Since BERT is called only once, batching was not needed.
+In this case BERT is also called only once, so batching was not needed.
 
 HayaKoe introduced **punctuation-based sentence splitting** for prosody stability, which created the new problem of BERT and the Synthesizer being called once per sentence.
 

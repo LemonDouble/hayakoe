@@ -2,17 +2,17 @@
 
 HayaKoe's Japanese G2P (pronunciation conversion) depends on [pyopenjtalk](https://github.com/LemonDoubleHQ/lemon-pyopenjtalk-prebuilt).
 
-The original pyopenjtalk downloads its dictionary from the network on first import, but HayaKoe uses a **fork that bundles the dictionary inside the wheel**, eliminating this delay.
+The original pyopenjtalk downloads its dictionary from the network the first time it is used, but HayaKoe uses a **fork that bundles the dictionary inside the wheel**, eliminating this delay.
 
 ## The Problem
 
-The original pyopenjtalk, at `import pyopenjtalk` time, **automatically downloads via HTTPS** the OpenJTalk Japanese dictionary (`open_jtalk_dic_utf_8-1.11`, ~23 MB) if it is not present locally.
+The original pyopenjtalk, the first time a text-processing function such as `g2p()` is called, **automatically downloads via HTTPS** the OpenJTalk Japanese dictionary (`open_jtalk_dic_utf_8-1.11`, ~23 MB) if it is not present locally.
 
-After download, it is cached at `~/.local/share/pyopenjtalk/` and is not re-downloaded afterward.
+Once downloaded, the dictionary is extracted inside the pyopenjtalk package directory and is not re-downloaded afterward.
 
 However, Docker containers start with an empty filesystem each time, so **the download repeats every time a container is launched**.
 
-In environments where the network is blocked, the import itself fails.
+In environments where the network is blocked, the first text processing fails.
 
 ## Implementation
 
@@ -34,6 +34,6 @@ site-packages/pyopenjtalk/
 
 ## Improvement Results
 
-- Network call on first import completely eliminated
+- Network call on first use completely eliminated
 - Works immediately after installation in offline and air-gapped environments
 - Docker image build results are identical regardless of network conditions

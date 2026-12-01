@@ -24,11 +24,11 @@ The original SBV2 naturally inserts pauses after punctuation like `.`, `!`, `?` 
 
 With per-sentence splitting, each sentence ends at punctuation and the next starts from scratch, so **the pause after punctuation is lost along with it.**
 
-The initial implementation inserted a fixed 80ms silence between sentences.
+The simplest fix is to insert a fixed 80ms silence between sentences.
 
-In reality, the Duration Predictor's predicted sentence boundary pauses are in the 0.3 to 0.6 second range, so 80ms is very short by comparison.
+However, the Duration Predictor's predicted sentence boundary pauses are in the 0.3 to 0.6 second range, so 80ms is very short by comparison.
 
-The result was unnatural speech with "no room to breathe."
+So inserting only a fixed silence produces unnatural speech with "no room to breathe."
 
 ## Mechanism Analysis
 
@@ -44,7 +44,7 @@ Before diving into this section, let us recap the internal flow of the Synthesiz
     {
       num: '2',
       title: 'Duration Predictor',
-      content: 'Predicts how many frames each phoneme should be voiced. Blends outputs from the stable but monotone DDP (deterministic) and the natural but less stable SDP (stochastic) predictors using sdp_ratio, balancing stability and naturalness. The phoneme sequence expands along the time axis at this step.'
+      content: 'Predicts how many frames each phoneme should be voiced. Blends outputs from the stable but monotone DP (deterministic) and the natural but less stable SDP (stochastic) predictors using sdp_ratio, balancing stability and naturalness. The phoneme sequence expands along the time axis at this step.'
     },
     {
       num: '3',
@@ -83,7 +83,7 @@ In split synthesis, synthesis cuts off at punctuation positions, so this informa
 
 Looking more closely at the Duration Predictor's prediction flow, two sub-modules operate in parallel.
 
-**DDP (Deterministic Duration Predictor)** always outputs the same duration for the same input.
+**DP (Deterministic Duration Predictor)** always outputs the same duration for the same input.
 
 Stable but can make speech sound mechanically monotone.
 
@@ -93,7 +93,7 @@ Being probability-sampling-based, it creates natural variation but is less stabl
 
 The two predictors' outputs are blended by the `sdp_ratio` parameter.
 
-`sdp_ratio=0.0` uses DDP only, `1.0` uses SDP only, and `0.5` uses a half-and-half mix.
+`sdp_ratio=0.0` uses DP only, `1.0` uses SDP only, and `0.5` uses a half-and-half mix.
 
 `length_scale` (= the speed parameter) multiplies the entire predicted duration to adjust speech speed.
 
@@ -142,9 +142,9 @@ During full synthesis, already-split individual sentences each pass through Text
 
 For pause prediction, the **unsplit original text** passes through only TextEncoder -> Duration Predictor.
 
-The unsplit original is used because sentence boundary punctuation exists intact only in the original text.
+The unsplit original is used because only in the original text is boundary punctuation followed by the next sentence.
 
-After splitting into individual sentences, boundary punctuation (except the last sentence's) disappears or shifts position.
+After splitting into individual sentences, boundary punctuation sits at the very end of each sentence, so its duration is predicted without the context of the following sentence.
 
 ### Pause Time Calculation
 

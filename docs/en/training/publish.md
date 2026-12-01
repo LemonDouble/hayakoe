@@ -1,6 +1,6 @@
 # Step 4: Publish (HF / S3 / Local)
 
-After training, the final model files are gathered under `<dataset>/exports/<model_name>/`.
+After training, per-checkpoint model files are gathered under `<dataset>/exports/<model_name>/`.
 
 The role of `cli publish` is to upload this folder to **HuggingFace Hub / S3 / a local folder** and make it loadable from another machine with a single line: `TTS().load("my_name", source="hf://me/my-voices")`.
 
@@ -28,7 +28,7 @@ Each step is detailed below.
 
 Two types of targets are shown.
 
-- **Training dataset** — Datasets with final files in `data/dataset/<name>/exports/<model>/` are automatically listed.
+- **Training dataset** — Datasets with training results in `data/dataset/<name>/exports/<model>/` are automatically listed.
 - **Select from another folder** — When training was done elsewhere and you only have a HayaKoe-format folder, enter the path manually.
 
 ::: details Required files for an external folder
@@ -63,7 +63,7 @@ The differences between the two backends are detailed in [Backend Selection](/en
 
 ## 4. Destination Selection
 
-Three options are available. Enter credentials once and they are saved to `dev-tools/.env` with `chmod 600`, so subsequent runs skip the prompt.
+Three options are available. If you choose to save the credentials you enter the first time, they are saved to `dev-tools/.env` with `chmod 600`, and you will not be asked again.
 
 ### HuggingFace Hub
 
@@ -179,7 +179,7 @@ Two speaker-specific models are exported via `dev-tools/cli/export/exporter.py` 
 
 #### Targets — Two speaker-specific models
 
-**Synthesizer (VITS Decoder)**
+**Synthesizer (Entire VITS Model)**
 
 The core model that takes phoneme sequences + BERT embeddings + style vectors as input and produces the actual waveform. Since it is trained differently for each speaker, this model makes up the bulk of the deployment target.
 
@@ -188,7 +188,7 @@ The core model that takes phoneme sequences + BERT embeddings + style vectors as
 
 **Duration Predictor**
 
-Predicts how long each phoneme should be pronounced. If this prediction is inaccurate, sentence boundary pauses and tempo handling will sound unnatural.
+Predicts how long each phoneme should be pronounced. The runtime uses this prediction to determine the length of the silence (pause) between sentences, so if it is inaccurate, the pauses between sentences will sound unnatural.
 
 - Function: `export_duration_predictor`
 - Output: `duration_predictor.onnx`
@@ -225,7 +225,7 @@ The two export functions are publicly available and can be called from scripts. 
 
 If the destination already has a `speakers/<speaker-name>/` with the same name, **you are asked whether to overwrite**. Approving cleanly deletes only that speaker directory and uploads fresh — other speakers in the same repo are untouched.
 
-The same principle applies to README. If no README exists at the repo root, a 4-language template (ko/en/ja/zh) is auto-generated and uploaded together; if one already exists, a diff is shown and you are asked whether to overwrite.
+The same principle applies to README. If no README exists at the repo root, you are asked whether to auto-generate a 4-language template (ko/en/ja/zh) and upload it together; if one already exists, a diff is shown and you are asked whether to overwrite.
 
 ## 8. Post-upload Auto-verification
 
@@ -245,7 +245,7 @@ Once this verification passes, you can be confident that other machines can imme
 3. Synthesize the fixed phrase `"テスト音声です。"`
 4. Save the result wav to `dev-tools/.verify_audio/<name>_<cpu|cuda>.wav`
 
-Before GPU verification, global BERT / dynamo / CUDA caches are reset to ensure no cross-contamination.
+After GPU verification, global BERT / dynamo / CUDA caches are reset so they do not affect subsequent GPU verifications in the same process.
 :::
 
 ## Loading at Runtime

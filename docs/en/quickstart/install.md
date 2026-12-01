@@ -12,7 +12,7 @@ Just pick the one that matches your environment.
 ::: tip Default when in doubt
 If you are unsure, start with **CPU**.
 
-You can always add the GPU extras later.
+You can always add the GPU extras and PyTorch later.
 :::
 
 ## CPU Installation (Default)

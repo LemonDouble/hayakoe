@@ -1,6 +1,6 @@
 # ONNX Optimization / Quantization
 
-The original Style-Bert-VITS2 was PyTorch-based, making real-time CPU-only inference difficult.
+The original Style-Bert-VITS2 was PyTorch-based, so CPU-only inference was slow and used a lot of memory.
 
 HayaKoe **exports BERT as Q8 quantized ONNX and the Synthesizer as FP32 ONNX**, running them on ONNX Runtime to achieve **1.3x to 3.2x CPU inference speedup depending on text length**.
 
@@ -38,7 +38,7 @@ ONNX Runtime automatically applies [graph-level optimizations](https://onnxrunti
 
 In summary, it reconstructs mathematically equivalent operations optimized for inference, enabling faster execution.
 
-The Synthesizer was excluded from quantization because its parameter count of 63M is small enough that quantization offers limited memory benefit, at FP16 the Flow layer (`rational_quadratic_spline`) is numerically unstable, and at INT8 dynamic quantization barely applies because the architecture is Conv1d-centric. Instead, it was exported to ONNX only to capture graph optimization benefits.
+The Synthesizer was excluded from quantization because its parameter count of 63M is small enough that quantization offers limited memory benefit, at FP16 the flow layer inside the SDP (`rational_quadratic_spline`) is numerically unstable, and at INT8 dynamic quantization barely applies because the architecture is Conv1d-centric. Instead, it was exported to ONNX only to capture graph optimization benefits.
 
 ### BERT Optimization
 
@@ -95,11 +95,11 @@ In other words, **improving speed requires optimizing the Synthesizer portion**.
 
 The Synthesizer used **ONNX conversion only** instead of quantization.
 
-- FP16: VITS's Flow layer (`rational_quadratic_spline`) causes floating-point assertion errors.
+- FP16: The flow layer inside the SDP (`rational_quadratic_spline`) causes floating-point assertion errors.
 - INT8: Dynamic quantization barely applies because the architecture is Conv1d-centric (even when exported as Q8, the file size is almost the same as FP32).
 - The parameter count of 63M is small enough that quantization offers limited memory benefit.
 
-Instead, converting to ONNX Runtime applies the same graph-level optimizations (kernel fusion, constant folding, dead node elimination) to the Synthesizer as well.
+Instead, because it is converted to ONNX and run on ONNX Runtime, the same graph-level optimizations (kernel fusion, constant folding, dead node elimination) apply to the Synthesizer as well.
 
 ### ONNX Runtime + `CPUExecutionProvider`
 

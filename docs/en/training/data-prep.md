@@ -83,7 +83,7 @@ After uploading, a video card appears in the list. Click it to go to that video'
 
 Inside a video's detail page, a 6-step progress bar appears at the top, and the **NEXT STEP** card button runs the current step one at a time.
 
-When each step finishes, it automatically changes to "Complete" and the next step opens.
+When each step finishes, a completion mark (✓) is automatically added to the progress bar and the next step opens.
 
 If interrupted, you can resume from where you left off.
 
@@ -96,9 +96,9 @@ Extracts only the audio from the source data and saves it.
 Once extraction finishes, proceed to the next step.
 
 ::: details Internal details
-Internally uses FFmpeg to extract an `extracted.wav` file.
+Uses FFmpeg to convert the audio to 44.1 kHz mono wav and saves it as `extracted.wav`.
 
-If the uploaded file is already an audio file like mp3, wav, or flac, the content is preserved and only the format is converted to wav.
+Even if the uploaded file is already an audio file like mp3, wav, or flac, it is converted the same way.
 :::
 
 ### 2. Source Separation
@@ -129,7 +129,7 @@ Try running with default values first; if the segmentation results are not satis
 ::: details Internal details
 Uses Silero VAD to detect voice activity regions and saves the results according to the parameters above as `vad.json` and `segments/unclassified/*.wav`.
 
-Re-running overwrites `segments/unclassified/`.
+Re-running deletes the existing `segments/` and creates it anew, and the results of the later steps (classification, transcription, review) are deleted as well.
 :::
 
 ### 4. Classification
@@ -199,9 +199,15 @@ The **Generate Dataset** button on the dashboard becomes active as soon as at le
 However, every video that has a transcription result (`transcription.json`) is included in the dataset regardless of whether it has been reviewed, so press it only after you have finished reviewing all videos.
 
 ::: info If you regenerate the dataset
-Only the per-speaker audio (`audio/`) and list files (`esd.list`, `train.list`, `val.list`) are recreated.
+Only the per-speaker audio (`audio/`), list files (`esd.list`, `train.list`, `val.list`), and `config.json` are recreated.
 
-Training checkpoints (`training/`), exported models (`exports/`), and ONNX files in the same directory are left untouched. If the data has changed significantly, train from scratch instead of resuming from the existing checkpoints.
+Since `config.json` is also recreated with default values, any values you changed in `Edit Training Settings` are reset.
+
+Training checkpoints (`training/`), exported models (`exports/`), and ONNX files in the same directory are left untouched.
+
+However, the average style vectors computed from the data (`exports/<model>/style_vectors.npy`) are deleted as well, so you must run preprocessing again in [Step 2: Preprocessing & Training](/en/training/training).
+
+If the data has changed significantly, train from scratch instead of resuming from the existing checkpoints.
 :::
 
 Specify just one value, `val_ratio`, and the training dataset is automatically created (default 0.1).
@@ -238,7 +244,7 @@ Key defaults in `config.json`:
 - `data.sampling_rate: 44100`, `num_styles: 7`
 - `style2id`: Neutral / Happy / Sad / Angry / Fear / Surprise / Disgust
 
-These values can be changed in the `Edit Training Settings` step of Step 2: Preprocessing & Training.
+Of these, the `train.*` values can be changed in the `Edit Training Settings` step of Step 2: Preprocessing & Training.
 :::
 
 ::: details Internal details — Full `data/` root structure
