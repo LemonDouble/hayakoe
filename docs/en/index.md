@@ -21,19 +21,19 @@ hero:
 
 features:
   - title: Real-time CPU Inference
-    details: "With ONNX optimization, 1.5x faster for short texts and 3.3x faster for long texts compared to Style-Bert-VITS2 on CPU alone.<br>On GPU, PyTorch makes it even faster."
+    details: "With ONNX optimization, 1.3–3.2x faster than Style-Bert-VITS2 on CPU alone, depending on text length.<br>On GPU, PyTorch makes it even faster."
     link: /en/deep-dive/onnx-optimization
     linkText: How we did it
   - title: AMD64 · ARM64 Everywhere
     details: "Install on both x86_64 and aarch64 Linux with a single command.<br>CPU inference works seamlessly even on ARM boards like the Raspberry Pi."
     link: /en/quickstart/benchmark#raspberry-pi-4b
     linkText: Raspberry Pi Benchmark
-  - title: 47% Memory Savings
-    details: "BERT Q8 quantization reduces RAM by 47% compared to PyTorch.<br>Approx. 2.0 GB RAM in CPU mode, approx. 1.7 GB VRAM in GPU mode."
+  - title: 82% Memory Savings
+    details: "82% less CPU RAM and 70% less GPU VRAM than Style-Bert-VITS2.<br>For 1 speaker, approx. 1.4 GB RAM in CPU mode, approx. 1.7 GB VRAM in GPU mode."
     link: /en/deep-dive/onnx-optimization
     linkText: How we did it
   - title: Lightweight Multi-speaker
-    details: "BERT is shared across all speakers.<br>Adding one more speaker costs only ~300 MB of additional RAM."
+    details: "BERT is shared across all speakers.<br>Adding one more speaker costs only about 330 MB of additional RAM."
     link: /en/deploy/fastapi
     linkText: Multi-speaker Serving
   - title: Sentence-level Streaming

@@ -11,11 +11,13 @@ HayaKoe converts English words to katakana **before** passing text to pyopenjtal
 
 Words that pyopenjtalk's native dictionary knows (articles, acronyms, well-known brands, etc.) keep that reading; only unknown words are converted via the internal normalization dictionary.
 
-This fallback dictionary contains 221,591 English words with corresponding katakana, so common English proper nouns like `OpenAI` or `GitHub` are read naturally without calling `add_word()`.
+This fallback dictionary contains 221,591 English words with corresponding katakana, so common English words like `Google` (グーグル) or `Netflix` (ネットフリックス) are read naturally without calling `add_word()`.
+
+On the other hand, words found in neither dictionary, such as `OpenAI` or `GitHub`, are read letter by letter (`OpenAI` → オーピーイーエヌエーアイ). Register such words yourself, e.g. `add_word(surface="OpenAI", reading="オープンエーアイ")`.
 
 `add_word()` affects a separate layer — the **pyopenjtalk Japanese morphological analysis stage** that comes after this normalization step.
 
-In other words, think of it primarily as a tool for fixing mispronounced Japanese proper nouns, rare words, and neologisms.
+In other words, think of it as a tool for fixing mispronounced Japanese proper nouns, rare words, and neologisms, as well as English words missing from the dictionary.
 :::
 
 ## Shortest Example
@@ -66,7 +68,7 @@ speaker.generate(text).save("after.wav")
 
 Simply fix words not in the 220,000-word dictionary with `add_word()` as you encounter them.
 
-## The Three Arguments
+## Arguments
 
 ### `surface` — The Word as It Appears in the Sentence
 
@@ -111,6 +113,12 @@ Small `ッ` and `ャュョ` attach to the preceding mora to form one, while `ン
 - `キャット` — 3 morae (kya/tsu/to)
 :::
 
+### `priority` — How Strongly to Override the Default Reading (Usually Omitted)
+
+A value from 0 to 10, defaulting to 8. The higher the value, the more the registered reading takes precedence over the dictionary's default reading.
+
+If the reading doesn't change even after registration, the word may have a strong default reading in the dictionary, so try raising this value.
+
 ## Multiple Words Simply Accumulate
 
 ```python
@@ -137,7 +145,7 @@ If re-registering every time is tedious, we recommend gathering all registration
 
 This is by design.
 
-To avoid situations where words accumulate in a local cache, state gets tangled across processes, or you can't remember what was registered before, HayaKoe is designed to never save the user dictionary to disk.
+To avoid situations where words accumulate in a local cache, state gets tangled across processes, or you can't remember what was registered before, HayaKoe is designed not to persist the user dictionary to disk. (Files are created in a temporary directory while the dictionary is compiled, but they are deleted when the process exits.)
 
 ## Verbs and Adjectives Need Separate Registration Per Conjugation
 

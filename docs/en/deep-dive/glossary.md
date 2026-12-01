@@ -95,11 +95,11 @@ It uses a Transformer encoder structure, where self-attention lets each phoneme 
 
 Conceptually, it can be thought of as a miniature BERT. The difference is that BERT operates at the word/sentence level, while the Text Encoder operates at the phoneme level.
 
-### Duration Predictor (SDP)
+### Duration Predictor (DP · SDP)
 
-A module that predicts **how many frames** each phoneme should be voiced. Like "a" for 5 frames, "n" for 4 frames.
+A module that predicts **how many frames** each phoneme should be voiced. Like "こ" for 5 frames, "ん" for 4 frames.
 
-"SDP" stands for **Stochastic Duration Predictor**. Because it samples from a probability distribution rather than being deterministic, intonation and speed vary slightly with each call even for the same sentence.
+There are two kinds: the deterministic **DP** and the **SDP (Stochastic Duration Predictor)**, which samples from a probability distribution. During synthesis, the two predictions are blended at the `sdp_ratio` (default 0.2) ratio. Because of the SDP share, intonation and speed vary slightly with each call even for the same sentence.
 
 HayaKoe reuses this module beyond its original purpose for **sentence boundary pause prediction**. Details are in [Sentence Boundary Pause — Duration Predictor](./duration-predictor).
 
@@ -133,7 +133,7 @@ Even for the same speaker, you can switch between styles like "calm," "happy," a
 
 This is a component unique to the Style-Bert-VITS2 lineage, provided as `style_vectors.npy` alongside the per-speaker safetensors.
 
-HayaKoe currently uses **only the Neutral style** for simplification. Support for diverse style selection is planned for future improvement.
+In HayaKoe, you select a style with the `style` argument, e.g. `generate(style="Happy")` (default `Neutral`). You can check the styles a speaker supports with `list(speaker.styles)`.
 
 ### Prosody
 

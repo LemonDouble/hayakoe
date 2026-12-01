@@ -98,7 +98,7 @@ Those lines are automatically excluded from training, but if data is scarce, che
 | Step | What it does | Output |
 |---|---|---|
 | 1. G2P Text Preprocessing | Converts Japanese text to pronunciation (phonemes + accent tones). The model learns **pronunciation**, not characters. | `train.list` / `val.list` expanded to 7 fields, `text_error.log` |
-| 2. BERT Embeddings | Pre-computes sentence context as DeBERTa embeddings and caches them. These values help generate natural intonation, but running BERT every training step would be slow, so they are computed once. | `<wav>.bert.pt` |
+| 2. BERT Embeddings | Pre-computes sentence context as DeBERTa embeddings and caches them. These values help generate natural intonation, but running BERT every training step would be slow, so they are computed once. | `<filename>.bert.pt` (same location as the `.wav`) |
 | 3. Style Vectors | Extracts voice characteristics (tone, speaking style) from each audio as vectors (pyannote embeddings). | `<wav>.npy` (NaN files auto-removed) |
 | 4. Default Style | Averages the above vectors as the speaker's "standard style". | `exports/<model>/style_vectors.npy`, `config.json` |
 

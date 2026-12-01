@@ -12,11 +12,11 @@ Here are the measured improvements HayaKoe achieved over the original SBV2 (see 
 
 | Category | Original SBV2 | HayaKoe | Difference |
 |---|---|---|---|
-| CPU speed (short text, ~2s) | 1.13 s | 0.68 s | **1.67x faster** |
-| CPU speed (medium text, ~8s) | 3.35 s | 2.44 s | **1.37x faster** |
-| CPU speed (long text, ~38s) | 35.33 s | 10.43 s | **3.39x faster** |
-| CPU memory | 5,122 MB | 2,346 MB | **54% reduction** |
-| GPU VRAM | 3,712 MB | 1,661 MB | **55% reduction** |
+| CPU speed factor (short text, ~1.5s) | 1.54x | 2.26x | **1.47x faster** |
+| CPU speed factor (medium text, ~8s) | 2.36x | 3.15x | **1.33x faster** |
+| CPU speed factor (long text, ~43s) | 1.34x | 4.26x | **3.18x faster** |
+| CPU memory (Peak) | 7,737 MB | 1,385 MB | **82% reduction** |
+| GPU VRAM (Peak) | 5,518 MB | 2,159 MB | **61% reduction** |
 | Supported architecture | x86_64 | x86_64 · aarch64 Linux | **ARM board support** |
 
 ## Page Structure

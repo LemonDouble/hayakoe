@@ -15,7 +15,7 @@ Branching download code per source bloats the engine core and creates cache path
 
 ### Source Interface
 
-All sources implement a common interface: **"download all files under a prefix to local cache and return the path."**
+All sources implement a common interface: **"prepare all files under a prefix locally and return the path."** Remote sources (HF, S3) return the path downloaded into the cache, while the local source returns the original path.
 
 ```python
 class Source(Protocol):
@@ -60,7 +60,7 @@ HuggingFace web URLs (`https://huggingface.co/user/repo`) are also auto-normaliz
 
 ### Cache
 
-All sources store under the same cache root.
+HF and S3 sources store under the same cache root. The local source does not copy into the cache and returns the original path as-is.
 
 The cache path is set via the `HAYAKOE_CACHE` environment variable, or defaults to `$CWD/hayakoe_cache` if unset.
 

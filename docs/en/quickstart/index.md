@@ -37,8 +37,6 @@ Here are samples of each speaker saying the same sentence ("こんにちは、�
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_a  —  Whisper A" src="/hayakoe/samples/hello_amitaro_sasayaki_a.wav" />
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_b  —  Whisper B" src="/hayakoe/samples/hello_amitaro_sasayaki_b.wav" />
 
-::: info Custom speaker training is in progress
-A guide for preparing recordings and training your own speaker is being written.
-
-It will be available in the [Custom Speaker Training](/en/training/) section once ready.
+::: info Custom speaker training
+Training your own speaker from recordings is covered in the [Custom Speaker Training](/en/training/) section.
 :::

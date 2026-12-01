@@ -73,7 +73,7 @@ Additionally, when processing multiple sentences, they are **batched together fo
 
 This is where the actual audio is produced. The input is `(phoneme sequence, accent, BERT embedding, style vector)`, and the output is **the waveform for that sentence**.
 
-The **style vector** is loaded from the speaker's `style_vectors.npy` at `.load(speaker)` time — a representation that compresses the speaker's speaking style and tone characteristics into a single vector. HayaKoe currently uses only the Neutral style for simplification (-> [Glossary — Style Vector](./glossary#style-vector)), and this value is injected as-is with every synthesis call.
+The **style vector** is loaded from the speaker's `style_vectors.npy` at `.load(speaker)` time — a representation that compresses the speaker's speaking style and tone characteristics into a single vector. On each synthesis call, the vector corresponding to the `style` argument (default `Neutral`) is injected (-> [Glossary — Style Vector](./glossary#style-vector)).
 
 The Synthesizer is internally divided into four sub-modules, and text information flows through them in this order to become a waveform.
 
@@ -85,7 +85,7 @@ Output shape is `(phoneme count, 192)`, shared as input to the next two stages.
 
 #### 4-2. Duration Predictor — How Many Frames for Each Phoneme
 
-The Stochastic Duration Predictor (SDP) samples from a probability distribution to determine "how many frames each phoneme should sound." Like "a" for 5 frames, "n" for 4 frames. Because it uses probability sampling, intonation and speed vary slightly with each call even for the same sentence.
+The Duration Predictor determines "how many frames each phoneme should sound." Like "こ" for 5 frames, "ん" for 4 frames. Because it blends the predictions of the deterministic DP and the probability-sampling SDP at the `sdp_ratio` (default 0.2) ratio, intonation and speed vary slightly with each call even for the same sentence.
 
 At this step, the phoneme sequence **expands along the time axis.** Think of each phoneme being copied and concatenated for its predicted duration. The resulting length directly corresponds to the number of frames in the final audio.
 
@@ -115,7 +115,7 @@ As a result, instead of a fixed 80ms silence, **pauses that naturally vary with 
 
 Finally, each sentence's waveform is concatenated in order, with silence samples of the length predicted in [step 5](#_5-sentence-boundary-pause-prediction) inserted between sentences.
 
-The final output is a 44.1 kHz, single-channel, float32 waveform (NumPy array). Calling `.save()` writes it as a WAV file.
+The final output is an `AudioResult` holding 44.1 kHz, single-channel, 16-bit PCM (`AudioResult.data` is an int16 NumPy array). Calling `.save()` writes it as a WAV file.
 
 When using the Streaming API (`astream()`), each completed sentence is yielded immediately, so playback can start before full synthesis is done. This **significantly reduces time-to-first-audio** for long texts (-> [Streaming Example](/en/quickstart/streaming)).
 

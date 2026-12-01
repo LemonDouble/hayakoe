@@ -3,7 +3,7 @@
 On the GPU path, two key optimization points stand out.
 
 - **Removing the unnecessary CPU transfer from the original SBV2** to keep BERT output as a GPU tensor
-- **Batching multi-sentence BERT calls into a single invocation** to reduce kernel launch overhead (the fixed cost incurred each time an operation is dispatched to the GPU)
+- **Batching multiple sentences to reduce the number of BERT and Synthesizer calls**, which reduces kernel launch overhead (the fixed cost incurred each time an operation is dispatched to the GPU)
 
 ## Why It Matters
 
@@ -11,7 +11,7 @@ The original SBV2 fundamentally **synthesizes entire text in one pass** (`line_s
 
 Since BERT is called only once, batching was not needed.
 
-HayaKoe introduced **punctuation-based sentence splitting** for prosody stability, which created the new problem of BERT being called once per sentence.
+HayaKoe introduced **punctuation-based sentence splitting** for prosody stability, which created the new problem of BERT and the Synthesizer being called once per sentence.
 
 ### Unnecessary CPU Transfer of BERT Output
 
@@ -28,9 +28,9 @@ This output is then passed to the Synthesizer, which runs on GPU, requiring anot
 
 The result is a **GPU -> CPU -> GPU round-trip** per sentence, and this unnecessary round-trip itself becomes a bottleneck.
 
-### Per-sentence Individual BERT Calls
+### Per-sentence Individual Calls
 
-When calling BERT separately for each sentence after splitting, GPU kernel launches repeat once per sentence.
+When calling BERT and the Synthesizer separately for each sentence after splitting, GPU kernel launches repeat once per sentence.
 
 A kernel launch is the fixed cost incurred each time an operation is dispatched to the GPU.
 
@@ -47,10 +47,12 @@ The original `.cpu()` call was removed so BERT output passes to the Synthesizer 
 res = torch.cat(res["hidden_states"][-3:-2], -1)[0].cpu()    # GPU -> CPU
 
 # HayaKoe
-res = torch.cat(res["hidden_states"][-3:-2], -1)[0].float()  # stays on GPU
+res = model(**inputs).last_hidden_state[0].float()           # stays on GPU
 ```
 
 The BERT model itself is loaded to GPU at `prepare()` time and stays there through inference.
+
+The original loads all 24 layers plus the MLM head, then uses only the 22nd layer's output (`hidden_states[-3]`). HayaKoe loads only up to layer 22 from the start and gets the same value via `last_hidden_state`, saving VRAM (about 100 MB) and compute for the 2 unused layers and the MLM head.
 
 The BERT model is managed as a **global singleton**, so loading multiple speakers still loads BERT only once, shared by all.
 
@@ -63,6 +65,17 @@ Leveraging this, instead of calling BERT individually for each sentence in multi
 Multiple sentences are fed to the tokenizer at once to create a padded batch input, and BERT is called **only once**.
 
 The same batch logic is implemented on the ONNX path as well.
+
+### Multi-sentence Synthesizer Batching
+
+On the GPU path, the Synthesizer also synthesizes **up to 4 sentences at once, padded into a single batch**.
+
+- Only the valid frames for each sentence are sliced from the batch output, so padding never leaks into the audio.
+- Pauses between sentences and phoneme timings are computed the same way as in per-sentence synthesis.
+- Batch VRAM is proportional to sentence count × longest sentence length, so a cap on sentence count keeps VRAM from growing unbounded even for long texts.
+- Padded matrix multiplications round slightly differently under TF32 than per-sentence synthesis, so even with the same input, some sentence lengths may differ by ±1 frame (about 12 ms).
+
+The CPU (ONNX) path keeps per-sentence synthesis for the same reason as the BERT experiment below.
 
 ## Improvement Results
 
@@ -92,9 +105,30 @@ We verified that batching does not consume additional memory.
 
 The difference between sequential and batched is **within 1.3 MB**, essentially identical.
 
+### GPU Synthesizer Batch Speed
+
+Synthesizer batching was compared before and after using `docs/benchmarks/compare/run.py` (RTX 3080, median of 5 runs).
+
+| Text | Sentences | Per-sentence synthesis | Batched synthesis | Speedup |
+|---|---|---|---|---|
+| Medium (~8 s) | 2 | 0.443 s | 0.292 s | **1.52x** |
+| Long (~15 s) | 3 | 0.523 s | 0.359 s | **1.46x** |
+| Very long (~43 s) | 9 | 1.421 s | 0.835 s | **1.70x** |
+
+The batch size was set to 4 considering both speed and VRAM (based on the 9-sentence text).
+
+| Batch size | Synthesis time | VRAM peak |
+|---|---|---|
+| 1 (per-sentence) | 1,381 ms | 1,679 MB |
+| 2 | 952 ms | 1,810 MB |
+| 4 | 746 ms | 2,163 MB |
+| 8 | 682 ms | 2,823 MB |
+
+Going from 4 to 8 is about 9% faster but uses 660 MB more VRAM.
+
 ### No Effect on CPU
 
-Repeating the same experiment on CPU (ONNX) shows virtually no batching benefit.
+Repeating the BERT batching experiment on CPU (ONNX) shows virtually no batching benefit.
 
 | Sentences | Sequential | Batched | Speed Difference |
 |---|---|---|---|

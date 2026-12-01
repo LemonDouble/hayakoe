@@ -148,7 +148,7 @@ uv sync
 
 This installs all libraries needed by the preprocessing GUI and training CLI (FastAPI, Whisper, audio-separator, torchaudio, etc.) in one go.
 
-### 4. Install GPU (CUDA) PyTorch
+### 4. Check GPU (CUDA) Driver
 
 Data Preparation (Step 1) and Training (Step 2) run ML models internally, so an NVIDIA GPU is required.
 
@@ -176,19 +176,30 @@ If properly installed, you should see output like this:
 
 The `CUDA Version` on the top right of the output is the **maximum CUDA version** your driver supports (13.0 in the example above).
 
-Choose and install a PyTorch build at or below that version (the example below targets CUDA 12.6).
+PyTorch was already installed by `uv sync` in step 3. Since the repo's lock file pins PyTorch 2.11 (CUDA 13.0 build), the `CUDA Version` shown here must be **13.0 or higher**. If it is lower, update your NVIDIA driver.
 
-```bash
-uv pip install torch --index-url https://download.pytorch.org/whl/cu126
-```
-
-When using a different CUDA version, replace `cu126` with the version matching your setup (`cu118`, `cu121`, `cu124`, `cu128`, etc.).
+::: warning Do not install a different CUDA build with `uv pip install torch`
+`uv run` syncs the environment to the lock file on every run, so a manually installed PyTorch gets reverted to the locked version.
+:::
 
 Verify the installation:
 
 ```bash
 uv run python -c "import torch; print(torch.cuda.is_available())"
 # Should print True
+```
+
+### 5. Build the Preprocessing GUI Frontend
+
+The build output of the preprocessing GUI's frontend (React) is not included in the repo. Without building it, accessing `http://localhost:8000` returns a 404.
+
+[Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/installation) are required.
+
+```bash
+cd dev-tools/preprocess/frontend
+pnpm install
+pnpm build   # Output is generated in dev-tools/preprocess/static/
+cd -
 ```
 
 Once complete, follow the [Step-by-step Details](#step-by-step-details) in order below.

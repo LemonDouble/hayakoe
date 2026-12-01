@@ -2,7 +2,7 @@
 
 After training, the final model files are gathered under `<dataset>/exports/<model_name>/`.
 
-The role of `cli publish` is to upload this folder to **HuggingFace Hub / S3 / a local folder** and make it loadable from another machine with a single line: `TTS().load("my_name")`.
+The role of `cli publish` is to upload this folder to **HuggingFace Hub / S3 / a local folder** and make it loadable from another machine with a single line: `TTS().load("my_name", source="hf://me/my-voices")`.
 
 It wraps the entire process — using HF CLI, S3 CLI, memorizing repo structure, and verifying uploads — into one interactive flow.
 
@@ -59,7 +59,7 @@ The differences between the two backends are detailed in [Backend Selection](/en
 ## 3. Checkpoint and Speaker Name
 
 - If there is only 1 checkpoint, it is auto-selected; if multiple, you choose (typically the one picked in [Step 3: Quality Report](/en/training/quality-check)).
-- **Speaker name** is the identifier used at runtime with `TTS().load("my_name")`. We recommend a concise, lowercase-hyphen style (e.g., `tsukuyomi`).
+- **Speaker name** is the identifier used at runtime with `TTS().load("my_name", source=...)`. We recommend a concise, lowercase-hyphen style (e.g., `tsukuyomi`).
 
 ## 4. Destination Selection
 
@@ -81,14 +81,18 @@ Accepted URL formats:
 Example `.env` entries:
 
 ```env
-HF_TOKEN=hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   # Write-access HuggingFace access token
-HAYAKOE_HF_REPO=lemondouble/hayakoe-voices       # HF repo for speaker file uploads (org/repo format)
+# Write-access HuggingFace access token
+HF_TOKEN="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+# HF repo for speaker file uploads (org/repo format)
+HAYAKOE_HF_REPO="lemondouble/hayakoe-voices"
 ```
 :::
 
 ### AWS S3
 
 Enter the bucket name (+ optional prefix) and AWS credentials (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`). Leave the endpoint URL empty.
+
+S3 uploads require `boto3`, which is not installed by `uv sync` alone. If you use S3 or S3-compatible storage, install it with `uv sync --extra s3`.
 
 ### S3-compatible Storage (R2, MinIO, etc.)
 
@@ -103,23 +107,28 @@ Bucket and credential entry is the same as AWS S3.
 **AWS S3**
 
 ```env
-HAYAKOE_S3_BUCKET=my-tts-bucket                # S3 bucket for speaker file uploads
-HAYAKOE_S3_PREFIX=hayakoe-voices               # Path prefix within bucket (empty = bucket root)
-AWS_ACCESS_KEY_ID=<your_access_key_here>       # AWS access key ID
-AWS_SECRET_ACCESS_KEY=<your_secret_key_here>   # AWS secret access key
-AWS_REGION=ap-northeast-2                      # S3 region (example: Seoul)
+# Bucket name and path prefix within bucket (empty prefix = bucket root)
+HAYAKOE_S3_BUCKET="my-tts-bucket"
+HAYAKOE_S3_PREFIX="hayakoe-voices"
+AWS_ACCESS_KEY_ID="<your_access_key_here>"
+AWS_SECRET_ACCESS_KEY="<your_secret_key_here>"
+# S3 region (example: Seoul)
+AWS_REGION="ap-northeast-2"
 # AWS_ENDPOINT_URL_S3 left empty (auto-determined for AWS S3)
 ```
 
 **S3-compatible (Cloudflare R2)**
 
 ```env
-HAYAKOE_S3_BUCKET=my-tts-bucket                                 # R2 bucket name for uploads
-HAYAKOE_S3_PREFIX=hayakoe-voices                                # Path prefix within bucket (empty = bucket root)
-AWS_ACCESS_KEY_ID=<your_access_key_here>                        # Access Key ID from R2 dashboard
-AWS_SECRET_ACCESS_KEY=<your_secret_key_here>                    # R2 Secret Access Key
-AWS_REGION=auto                                                 # Always auto for R2
-AWS_ENDPOINT_URL_S3=https://abc123def.r2.cloudflarestorage.com  # R2 endpoint (unique per account)
+HAYAKOE_S3_BUCKET="my-tts-bucket"
+HAYAKOE_S3_PREFIX="hayakoe-voices"
+# Keys issued from the R2 dashboard
+AWS_ACCESS_KEY_ID="<your_access_key_here>"
+AWS_SECRET_ACCESS_KEY="<your_secret_key_here>"
+# Always auto for R2
+AWS_REGION="auto"
+# R2 endpoint (unique per account)
+AWS_ENDPOINT_URL_S3="https://abc123def.r2.cloudflarestorage.com"
 ```
 :::
 
@@ -129,7 +138,8 @@ Copies to a local path only, with no network upload. Suitable for scenarios wher
 
 ::: details Stored environment variable example
 ```env
-HAYAKOE_LOCAL_PATH=/srv/hayakoe-voices   # Local directory to copy speaker files to
+# Local directory to copy speaker files to
+HAYAKOE_LOCAL_PATH="/srv/hayakoe-voices"
 ```
 :::
 
@@ -155,12 +165,12 @@ When publishing with `CPU + GPU`, the repo contains both an ONNX folder and a Py
             └── duration_predictor.onnx
 ```
 
-The BERT model is also uploaded to shared locations under `pytorch/bert/` and `onnx/bert/`. The runtime downloads speaker files and the shared BERT with the same caching rules.
+The BERT model is not uploaded. By default, the runtime downloads BERT from the official repo (`hf://lemondouble/hayakoe`), which can be changed with `TTS(bert_source=...)`.
 :::
 
 ## 6. ONNX Export (Automatic)
 
-When a CPU backend is selected (`CPU (ONNX)` or `CPU + GPU`), PyTorch checkpoints are automatically converted to ONNX just before upload. There is no separate `cli export` command.
+When a CPU backend is selected (`CPU (ONNX)` or `CPU + GPU`), PyTorch checkpoints are automatically converted to ONNX just before upload. If you only want to produce ONNX without uploading, use `uv run poe cli export <checkpoint.safetensors> <output directory>`.
 
 Conversion results are cached in `<dataset>/onnx/`, so re-publishing the same checkpoint reuses them. To force reconversion, delete this folder and run publish again.
 

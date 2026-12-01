@@ -69,7 +69,7 @@ Tracing how the original SBV2 generates natural pauses in whole-text synthesis r
 
 The Duration Predictor's original purpose is predicting "how many frames each phoneme should be voiced."
 
-Like "a" for 5 frames, "n" for 4 frames.
+Like "こ" for 5 frames, "ん" for 4 frames.
 
 However, punctuation like `.`, `!`, `?` is also included in the phoneme sequence.
 

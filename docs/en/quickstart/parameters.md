@@ -10,7 +10,7 @@ If you just want to make things a bit faster or slower, try `speed` alone, and c
 
 `generate()` accepts six keyword arguments for adjusting speech speed, pitch, intonation, and variability.
 
-All are optional, and if none are passed, the trained defaults are used for synthesis.
+All are optional, and if none are passed, the defaults listed below are used for synthesis.
 
 The samples below all use the same sentence ("今日はどんな国に辿り着くのでしょうか。新しい出会いが楽しみです。") with the `tsukuyomi_chan` speaker, varying only the parameter in question.
 
@@ -184,3 +184,31 @@ The samples below were generated with all other parameters at their defaults, ch
 In most cases, leaving the defaults (`0.6`, `0.8`) sounds most natural.
 
 If you feel the output is "wobbling too much", try lowering the corresponding noise slightly; if it sounds "too mechanical", try raising it a bit.
+
+## Style — `style` / `style_weight`
+
+`style` selects an emotional style, and `style_weight` sets how strongly that style is applied.
+
+```python
+print(list(speaker.styles))  # Styles supported by the speaker
+
+speaker.generate("本当に嬉しいです。", style="Happy", style_weight=0.5)
+```
+
+- `style` defaults to `"Neutral"`. Among the official speakers, the 4 JVNV speakers (`jvnv-*`) provide 7 styles (Neutral · Happy · Sad · Angry · Fear · Surprise · Disgust), while the rest provide Neutral only.
+- `style_weight` defaults to `1.0`. `0.0` uses the speaker's average (Neutral) style, `1.0` applies the selected style as-is, and values in between blend the two.
+
+## Phoneme Timing — `with_timing`
+
+If you need to know "which phoneme is pronounced when", e.g. for lip sync, pass `with_timing=True`. Only supported by `generate()`.
+
+```python
+audio = speaker.generate("こんにちは。", with_timing=True)
+
+for timing in audio.timings:
+    print(timing.phoneme, timing.start, timing.end)  # in seconds
+```
+
+- `audio.timings` is a list of `PhonemeTiming(phoneme, start, duration)`. It uses the durations actually used for synthesis, so it matches the audio exactly.
+- `phoneme` is an OpenJTalk phoneme symbol (`a`, `k`, `N`, etc.), and `_` is a blank inserted between phonemes. If you only need mouth shapes, just pick the vowels (`a i u e o`).
+- Official speakers support both the CPU and GPU backends. Self-exported ONNX speakers only work if they were exported with the `durations` output; otherwise a `RuntimeError` is raised.

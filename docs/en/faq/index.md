@@ -16,7 +16,7 @@ export HAYAKOE_CACHE=/var/cache/hayakoe
 tts = TTS(cache_dir="/var/cache/hayakoe")
 ```
 
-HuggingFace, S3, and local sources all store under the same root.
+HuggingFace and S3 sources are downloaded under this root, while local sources are read directly from their original path without copying.
 
 ## Loading Models from Private HuggingFace or S3
 
@@ -50,7 +50,9 @@ Since BERT is shared across all speakers, the per-speaker increase is only the m
 I ran bench scripts on my local machine out of curiosity, but note that numbers vary by hardware, OS, torch version, and ORT build — **focus on the increase trend rather than absolute values**.
 
 ::: info Measurement Environment
-- GPU — NVIDIA RTX 3090 (24 GB), Driver 580.126.09
+- CPU — AMD Ryzen 9 3950X (16 cores), WSL2
+- GPU — NVIDIA RTX 3080 (10 GB), Driver 610.88
+- Software — ONNX Runtime 1.23.2, PyTorch 2.11.0 (CUDA 13.0)
 - Text — Two Japanese sentences (including sentence boundary, ~50 characters)
 - Speakers — `jvnv-F1-jp`, `jvnv-F2-jp`, `jvnv-M1-jp`, `jvnv-M2-jp`
 - Each scenario was run in a separate Python process (to prevent heap contamination)
@@ -60,12 +62,12 @@ I ran bench scripts on my local machine out of curiosity, but note that numbers 
 
 | Speakers | CPU (ONNX) RAM | GPU (PyTorch) RAM | GPU VRAM |
 | :------- | -------------: | ----------------: | -------: |
-| 1        | ~1.7 GB        | ~1.3 GB           | ~1.8 GB  |
-| 4        | ~2.8 GB        | ~1.5 GB           | ~2.6 GB  |
+| 1        | ~1.1 GB        | ~1.2 GB           | ~1.7 GB  |
+| 4        | ~2.1 GB        | ~1.3 GB           | ~2.5 GB  |
 
 Dividing the increase from 3 additional speakers by 3, the approximate per-speaker cost is:
 
-- **CPU RAM** — ~+360 MB / speaker
+- **CPU RAM** — ~+330 MB / speaker
 - **GPU VRAM** — ~+280 MB / speaker
 
 ### Running 4 Speakers Simultaneously
@@ -74,13 +76,13 @@ In real services, multiple speakers might run concurrently, so we measured **seq
 
 | Scenario         | CPU RAM peak | GPU RAM peak | GPU VRAM peak |
 | :--------------- | -----------: | -----------: | ------------: |
-| 1 speaker synth  | ~2.0 GB      | ~2.3 GB      | ~1.7 GB       |
-| 4 speakers seq   | ~3.2 GB      | ~2.1 GB      | ~2.6 GB       |
-| 4 speakers conc  | ~3.2 GB      | ~2.2 GB      | ~2.8 GB       |
+| 1 speaker synth  | ~1.7 GB      | ~2.1 GB      | ~1.7 GB       |
+| 4 speakers seq   | ~2.7 GB      | ~2.1 GB      | ~2.7 GB       |
+| 4 speakers conc  | ~2.9 GB      | ~2.2 GB      | ~3.1 GB       |
 
 Even with concurrent execution, memory does not quadruple.
 
-On the CPU side, ORT already parallelizes internally so "sequential vs concurrent" makes almost no difference. GPU VRAM stops at about +200 MB more for concurrent execution.
+Concurrent execution stops at about +200 MB more CPU RAM and about +400 MB more GPU VRAM than sequential execution.
 
 ### Reproducing Locally
 

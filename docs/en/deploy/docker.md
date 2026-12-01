@@ -9,7 +9,7 @@ HayaKoe's recommended operational pattern is **packing model weights entirely in
 Two features make this possible.
 
 1. **`TTS.pre_download(device=...)`** — A method that fills the cache without initialization. It succeeds even in build environments without a GPU.
-2. **Shared cache root** — HF, S3, and local sources all use the same directory (`$HAYAKOE_CACHE`). The cache filled at the build stage is used as-is by the runtime stage.
+2. **Shared cache root** — HF and S3 sources download into the same directory (`$HAYAKOE_CACHE`). The cache filled at the build stage is used as-is by the runtime stage. Local sources are not copied into the cache, so the original path must also be included in the runtime image.
 
 ## Dockerfile Example (GPU)
 
@@ -42,7 +42,7 @@ tts.pre_download(device='cuda')"
 FROM python:${PYTHON_VERSION}-slim-bookworm AS prod
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ffmpeg libsm6 libxext6 x264 gcc \
+        gcc \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /server
@@ -185,7 +185,7 @@ Passing the token via regular `ARG` / `ENV` embeds it directly in the image laye
 :::
 
 ::: details Pushing to a registry other than GHCR
-- **Docker Hub** — Leave `registry` empty in `docker/login-action@v3` and use your own `username` / `password`. Tags follow `<user>/<image>:<tag>` format.
+- **Docker Hub** — Leave `registry` empty in `docker/login-action@v4` and use your own `username` / `password`. Tags follow `<user>/<image>:<tag>` format.
 - **Private OCI registry** — Instead of `docker/build-push-action`, first extract as an OCI archive with `docker buildx build --output type=oci,dest=/tmp/image.tar`, then copy to the final destination with [`skopeo`](https://github.com/containers/skopeo). This gives you clean multi-registry push, signing, and replication.
 :::
 
@@ -194,7 +194,7 @@ Passing the token via regular `ARG` / `ENV` embeds it directly in the image laye
 ::: details Cache path considerations
 - The default cache root is `$CWD/hayakoe_cache`. If the working directory changes inside the container, the cache may not be found.
 - **Always fix with an absolute path via `HAYAKOE_CACHE` env or `TTS(cache_dir=...)`**.
-- HF, S3, and local sources all store under the same root, so only one path needs management.
+- HF and S3 sources all store under the same root, so only one path needs management. Local sources are read directly from their original path.
 :::
 
 ::: details Multi-speaker image

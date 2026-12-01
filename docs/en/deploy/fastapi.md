@@ -96,7 +96,9 @@ Calling synchronous `generate()` directly in a FastAPI async handler blocks the 
 Always use the async wrappers in async handlers.
 
 ::: details Internal details — What async wrappers do
-`agenerate` / `astream` internally offload the sync function to a worker thread via `asyncio.to_thread`. Streaming yields sentence by sentence, yielding control back to the event loop in between so other requests are not blocked.
+`agenerate` offloads the sync `generate` to a worker thread via `asyncio.to_thread`.
+
+`astream` keeps one dedicated worker thread per stream and yields sentence by sentence. Since it does not use the shared default executor, other `to_thread` calls are not blocked even when many streams are waiting.
 :::
 
 ### 3. Concurrency Is Automatically Safe
@@ -108,12 +110,12 @@ Always use the async wrappers in async handlers.
 
 To run multiple speakers in parallel, just `load` them all in `build_tts_engine()` upfront. No additional pool or queue implementation is needed.
 
-::: warning Fully consume streaming generators
-`astream` holds a per-speaker lock for the generator's lifetime.
+Streaming (`astream`, etc.) holds the lock only while synthesizing a single sentence. As a result, multiple streams for the same speaker take turns sentence by sentence, and a slow client does not block other requests.
 
-Breaking out of `async for` midway can leave other requests waiting indefinitely. Wrap with `try / finally` or iterate to completion.
+::: tip `cpu_threads` when serving multiple speakers concurrently on CPU
+By default, each ONNX session uses all physical cores, so when multiple speakers synthesize at the same time the sessions compete for cores and things actually get slower.
 
-FastAPI's `StreamingResponse` automatically closes the generator when the client disconnects, so this is rarely an issue in practice.
+Lower the session thread count to roughly `cores ÷ expected concurrent requests`, e.g. `TTS(device="cpu", cpu_threads=4)`. On 16 cores, throughput for 4 concurrent speaker requests went up about 3.5x.
 :::
 
 ## Streaming Response
@@ -158,8 +160,8 @@ Since BERT is shared across all speakers, the per-speaker increase is only the s
 
 Approximate increase trends (reference only, varies by hardware and torch version):
 
-- **CPU RAM** — +300-400 MB per speaker
-- **GPU VRAM** — +250-300 MB per speaker
+- **CPU RAM** — About +330 MB per speaker
+- **GPU VRAM** — About +280 MB per speaker
 
 Actual measurements and reproduction scripts are documented in [FAQ — How much more memory does loading multiple speakers use](/en/faq/#how-much-more-memory-does-loading-multiple-speakers-use).
 :::
@@ -169,13 +171,13 @@ There are two possible causes.
 
 **1. If it is downloading model files**
 
-If files are not in cache, `prepare()` downloads weights from HF or S3. At several GB, this can take minutes on slow networks.
+If files are not in cache, `prepare()` downloads weights from HF or S3. Even a single speaker is around 1–2 GB, so this can take minutes on slow networks.
 
 -> **Fix**: Bake weights into the image at Docker build time with `pre_download()` ([Docker Image](/en/deploy/docker)). Runtime `prepare()` will not touch the network at all.
 
 **2. If models are already cached but prepare itself is slow**
 
-If `compile=True` is enabled on the CUDA backend, BERT `torch.compile` runs inside `prepare()`. The first compilation taking about 80 seconds is normal behavior, and subsequent requests use the compiled graph for fast execution.
+On the CUDA backend, `compile=True` only wraps BERT with `torch.compile`; the actual compilation happens on the first inference. The first compilation taking about 80 seconds is normal behavior, and subsequent requests use the compiled graph for fast execution.
 
 Two options:
 

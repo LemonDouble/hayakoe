@@ -14,12 +14,12 @@ A high-speed Japanese TTS library based on [Style-Bert-VITS2](https://github.com
 
 ## Features
 
-- **ONNX Optimized** — Real-time CPU inference (1.6x faster than PyTorch, 47% RAM savings)
+- **ONNX Optimized** — Real-time CPU inference (1.3–3.2x faster than original Style-Bert-VITS2, 82% RAM savings)
 - **No torch required** — Runs without PyTorch for CPU inference (lightweight installation)
 - **Simple API** — One-line chaining `TTS().load(...).prepare()`
 - **Pluggable Sources** — Mix and match HuggingFace / S3 / local paths
 - **Thread-safe** — Supports both sync and async in singleton serving (FastAPI, etc.)
-- **JP-Extra Model** — Style-Bert-VITS2 JP-Extra (v2.7.0), DeBERTa JP
+- **JP-Extra Model** — Style-Bert-VITS2 JP-Extra, DeBERTa JP
 - **Auto English-to-Katakana Conversion** — 220K-entry loanword dictionary lookup (no dependencies)
 
 ## Installation
@@ -156,6 +156,7 @@ Use `generate()` / `stream()` for sync handlers and `agenerate()` / `astream()` 
 async handlers (async versions automatically offload to a separate thread).
 
 ```python
+from contextlib import asynccontextmanager
 from enum import Enum
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import Response, StreamingResponse
@@ -167,15 +168,16 @@ class SpeakerName(str, Enum):
     F1 = "jvnv-F1-jp"
     M1 = "jvnv-M1-jp"
 
-app = FastAPI()
-
-@app.on_event("startup")
-def _load_tts() -> None:
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     tts = TTS(device="cuda")
     for name in SPEAKERS:
         tts.load(name)
     tts.prepare(warmup=True, compile=True)  # Materialize speakers + BERT compile + warmup
     app.state.tts = tts
+    yield
+
+app = FastAPI(lifespan=lifespan)
 
 def get_speaker(name: SpeakerName, request: Request) -> Speaker:
     return request.app.state.tts.speakers[name.value]
@@ -206,8 +208,9 @@ CMD ["python", "server.py"]
 ```
 
 The cache root defaults to `$CWD/hayakoe_cache` and can be overridden with the
-`HAYAKOE_CACHE` env variable or `TTS(cache_dir=...)`. All sources (HuggingFace /
-S3 / local) are stored under the same root.
+`HAYAKOE_CACHE` env variable or `TTS(cache_dir=...)`. HuggingFace / S3 sources are
+downloaded under this root, while local sources are read directly from their
+original path without copying.
 
 | Method | Role | GPU Required | Use Case |
 |--------|------|--------------|----------|
@@ -247,7 +250,7 @@ tts = TTS().load("jvnv-F1-jp").prepare()
 # Register reading only (flat accent)
 tts.add_word(surface="担々麺", reading="タンタンメン")
 
-# Also specify accent position (pitch drops at the 3rd mora)
+# Also specify accent position (pitch drops after the 3rd mora)
 tts.add_word(surface="担々麺", reading="タンタンメン", accent=3)
 ```
 
@@ -296,7 +299,7 @@ uv run poe cli
 - Code: AGPL-3.0 (original Style-Bert-VITS2)
 - User dictionary module (`user_dict`): LGPL-3.0 (derived from [VOICEVOX ENGINE](https://github.com/VOICEVOX/voicevox_engine))
 - JVNV Voice Models: CC BY-SA 4.0 ([JVNV Corpus](https://sites.google.com/site/shinnosuketakamichi/research-topics/jvnv_corpus))
-- Pretrained Model (DeBERTa): MIT
+- Pretrained Model (DeBERTa): CC BY-SA 4.0 ([ku-nlp/deberta-v2-large-japanese-char-wwm](https://huggingface.co/ku-nlp/deberta-v2-large-japanese-char-wwm))
 - English-to-Katakana Dictionary Data: GPL-3.0 ([loanwords_gairaigo](https://github.com/jamesohortle/loanwords_gairaigo))
 
 Full license texts are available in [LICENSE](./LICENSE) · [LGPL_LICENSE](./LGPL_LICENSE) · [GPL_LICENSE](./GPL_LICENSE), and are also bundled with the distributed package (wheel) under `hayakoe-*.dist-info/licenses/`.

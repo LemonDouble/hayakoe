@@ -3,8 +3,8 @@
 HayaKoe supports two backends: CPU (ONNX Runtime) and GPU (PyTorch). At the code level, it is a single `device` parameter difference.
 
 ```python
-tts_cpu = TTS(device="cpu").load("tsukuyomi").prepare()
-tts_gpu = TTS(device="cuda").load("tsukuyomi").prepare()
+tts_cpu = TTS(device="cpu").load("tsukuyomi_chan").prepare()
+tts_gpu = TTS(device="cuda").load("tsukuyomi_chan").prepare()
 ```
 
 However, **installation profiles differ from the start** — CPU works with just `pip install hayakoe`, while GPU additionally requires `hayakoe[gpu]` + a PyTorch CUDA build. Installing both on the same environment and running them together is possible, but in actual deployments you typically install **only one** matching the target environment (see [Installation — CPU vs GPU](/en/quickstart/install) for details).
@@ -16,11 +16,11 @@ The underlying architecture is also entirely different. Here is a summary of cri
 - **Server environments without a GPU** — Works immediately on general web hosting, VPS, and managed container platforms without CUDA support.
 - **When image size must be minimized** — The PyTorch + CUDA stack runs several GB, while an ONNX Runtime-only image shrinks to hundreds of MB.
 - **Low-concurrency workloads** — For personal projects or internal tools with modest concurrent load, CPU alone provides sufficient throughput.
-- **When cold start must be short** — On the ONNX path, `prepare()` finishes as soon as the process starts and synthesis is available immediately. The GPU path is also fast by default, but with `compile=True` enabled the first `prepare()` must absorb about 80 seconds of BERT compilation, which makes a noticeable difference in autoscale or serverless environments.
+- **When cold start must be short** — On the ONNX path, `prepare()` finishes as soon as the process starts and synthesis is available immediately. The GPU path is also fast by default, but with `compile=True` enabled the first inference (inside `prepare()` with `warmup=True`, otherwise the first request) must absorb about 80 seconds of BERT compilation, which makes a noticeable difference in autoscale or serverless environments.
 
 ::: details CPU path composition
 - **BERT** — `bert_q8.onnx` (Q8 quantized DeBERTa), ONNX Runtime `CPUExecutionProvider`
-- **Synthesizer** — `synthesizer.onnx` (ONNX-exported VITS decoder)
+- **Synthesizer** — `synthesizer.onnx` (the entire VITS, from text encoder to decoder, exported as a single ONNX graph)
 - **Duration Predictor** — `duration_predictor.onnx`
 :::
 
@@ -33,12 +33,12 @@ The underlying architecture is also entirely different. Here is a summary of cri
 
 ::: details GPU path composition
 - **BERT** — FP32 DeBERTa loaded in GPU VRAM for embedding computation. Slightly higher precision than the CPU ONNX path due to no quantization. The only component `torch.compile` is applied to when `prepare(compile=True)` is passed.
-- **Synthesizer** — PyTorch VITS decoder (eager execution).
+- **Synthesizer** — Full PyTorch VITS (text encoder through decoder, eager execution).
 - **Duration Predictor** — Same PyTorch path as the Synthesizer (eager execution).
 :::
 
 ::: tip Reducing GPU backend cold start
-The first `prepare()` on the GPU backend can take a long time when model downloads overlap, and with `compile=True` enabled it adds about 80 seconds of BERT compilation. For production services, the following two practices are recommended to pay this cost upfront.
+The first `prepare()` on the GPU backend can take a long time when model downloads overlap, and with `compile=True` enabled the first inference adds about 80 seconds of BERT compilation. For production services, the following two practices are recommended to pay this cost upfront.
 
 - **`pre_download()` at Docker build time** — Baking weights into the image at build time means runtime `prepare()` loads from cache with no HF/S3 access. Initialization proceeds with no network latency as soon as the image starts. (-> [Docker Image](/en/deploy/docker))
 - **`prepare(warmup=True, compile=True)`** — Running a dummy inference at prepare time pulls BERT compilation and cuDNN initialization forward into prepare. Prepare itself takes a bit longer, but **the first real request does not absorb the warmup cost**. (-> [FastAPI Integration](/en/deploy/fastapi))
@@ -53,8 +53,8 @@ The first `prepare()` on the GPU backend can take a long time when model downloa
 | Cold start | Fast (seconds) | Fast (seconds) — ~80s with `compile=True` |
 | Single request latency | Moderate | Lowest |
 | Concurrent throughput | Limited by core count | Parallel on 1 GPU |
-| Memory (1 speaker loaded) | ~1.7 GB RAM | ~1.3 GB RAM + 1.8 GB VRAM |
-| Memory (per additional speaker) | +300-400 MB RAM | +250-300 MB VRAM |
+| Memory (1 speaker loaded) | ~1.1 GB RAM | ~1.2 GB RAM + 1.7 GB VRAM |
+| Memory (per additional speaker) | About +330 MB RAM | About +280 MB VRAM |
 | Required hardware | Any CPU | NVIDIA GPU + CUDA |
 
 ::: info Specific numbers are in the benchmarks

@@ -2,9 +2,9 @@
 
 The original Style-Bert-VITS2 was PyTorch-based, making real-time CPU-only inference difficult.
 
-HayaKoe **exports BERT as Q8 quantized ONNX and the Synthesizer as FP32 ONNX**, running them on ONNX Runtime to achieve **1.5x to 3.3x CPU inference speedup depending on text length**.
+HayaKoe **exports BERT as Q8 quantized ONNX and the Synthesizer as FP32 ONNX**, running them on ONNX Runtime to achieve **1.3x to 3.2x CPU inference speedup depending on text length**.
 
-Simultaneously, RAM usage for a single speaker was reduced from **5,122 MB to 2,346 MB (−54%)**.
+Simultaneously, peak RAM for single-speaker inference was reduced from **7,737 MB to 1,385 MB (−82%)**.
 
 Thanks to the same runtime path, **the same code works on aarch64 (Raspberry Pi, etc.) as well as x86_64**.
 
@@ -12,8 +12,8 @@ Thanks to the same runtime path, **the same code works on aarch64 (Raspberry Pi,
 
 The original SBV2 (CPU, PyTorch FP32) had two shortcomings.
 
-- **Speed** — Inference time grows dramatically with text length. For short text (1.7s audio), it runs at 1.52x speed, but for extra-long text (38.5s audio), it drops to 35.3 seconds inference at 1.09x — barely keeping up with real time.
-- **Memory** — Peak memory above 5 GB for single-speaker inference is a substantial burden.
+- **Speed** — Inference time grows more steeply than audio length as text gets longer. For short text (1.5s audio), it runs at 1.54x speed, but for extra-long text (~43s audio), it drops to 32.5 seconds inference at 1.34x.
+- **Memory** — Peak memory of about 7.7 GB for single-speaker inference is a substantial burden.
 
 ## Analysis
 
@@ -38,7 +38,7 @@ ONNX Runtime automatically applies [graph-level optimizations](https://onnxrunti
 
 In summary, it reconstructs mathematically equivalent operations optimized for inference, enabling faster execution.
 
-The Synthesizer was excluded from quantization because its parameter count of 63M is small enough that quantization offers limited memory benefit, and the Flow layer (`rational_quadratic_spline`) is numerically unstable at FP16 or below. Instead, it was exported to ONNX only to capture graph optimization benefits.
+The Synthesizer was excluded from quantization because its parameter count of 63M is small enough that quantization offers limited memory benefit, at FP16 the Flow layer (`rational_quadratic_spline`) is numerically unstable, and at INT8 dynamic quantization barely applies because the architecture is Conv1d-centric. Instead, it was exported to ONNX only to capture graph optimization benefits.
 
 ### BERT Optimization
 
@@ -95,7 +95,8 @@ In other words, **improving speed requires optimizing the Synthesizer portion**.
 
 The Synthesizer used **ONNX conversion only** instead of quantization.
 
-- VITS's Flow layer (`rational_quadratic_spline`) causes floating-point assertion errors at FP16 or below, making quantization impossible.
+- FP16: VITS's Flow layer (`rational_quadratic_spline`) causes floating-point assertion errors.
+- INT8: Dynamic quantization barely applies because the architecture is Conv1d-centric (even when exported as Q8, the file size is almost the same as FP32).
 - The parameter count of 63M is small enough that quantization offers limited memory benefit.
 
 Instead, converting to ONNX Runtime applies the same graph-level optimizations (kernel fusion, constant folding, dead node elimination) to the Synthesizer as well.
@@ -112,18 +113,18 @@ Additionally, [intra-op parallelism](https://onnxruntime.ai/docs/performance/tun
 
 Speed factor = audio length / inference time (higher is faster).
 
-| Configuration | short (1.7 s) | medium (7.6 s) | long (10.7 s) | xlong (38.5 s) |
+| Configuration | short (1.5 s) | medium (8 s) | long (15 s) | xlong (43 s) |
 |---|---|---|---|---|
-| SBV2 PyTorch FP32 | 1.52x | 2.27x | 2.16x | 1.09x |
-| SBV2 ONNX FP32 | 1.76x | 3.09x | 3.26x | 2.75x |
-| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2.50x** | **3.35x** | **3.33x** | **3.60x** |
+| SBV2 PyTorch FP32 | 1.54x | 2.36x | 1.87x | 1.34x |
+| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2.26x** | **3.15x** | **3.99x** | **4.26x** |
 
-Speed improvement over PyTorch FP32 is **1.5x to 3.3x depending on text length**.
+Speed improvement over PyTorch FP32 is **1.3x to 3.2x depending on text length**.
 
-### Memory (Single Speaker Load)
+The measurement script is [`docs/benchmarks/compare/run.py`](https://github.com/LemonDouble/hayakoe/blob/main/docs/benchmarks/compare/run.py), and the original was run from PyPI's `style-bert-vits2` 2.5.0 with the same speaker (`jvnv-F1-jp`) and the same texts (Ryzen 9 3950X · RTX 3080, median of 5 runs).
+
+### Memory (Single Speaker Inference Peak)
 
 | Configuration | RAM |
 |---|---|
-| SBV2 PyTorch FP32 | 5,122 MB |
-| SBV2 ONNX FP32 | 2,967 MB |
-| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2,346 MB** (−54%) |
+| SBV2 PyTorch FP32 | 7,737 MB |
+| **HayaKoe (Q8 BERT + FP32 ONNX)** | **1,385 MB** (−82%) |

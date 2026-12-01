@@ -43,7 +43,7 @@ The error typically looks like this:
 
 ```text
 ERROR:    [Errno 98] error while attempting to bind on address
-('0.0.0.0', 8000): address already in use
+('127.0.0.1', 8000): address already in use
 ```
 
 Use the `--port` option to specify a different available port (e.g., 8123).
@@ -194,7 +194,15 @@ Click the **Back to List** button in the upper left of the video detail page to 
 
 ## Dataset Generation
 
-Once all videos have been reviewed, the **Generate Dataset** button becomes active on the dashboard.
+The **Generate Dataset** button on the dashboard becomes active as soon as at least one video has been reviewed.
+
+However, every video that has a transcription result (`transcription.json`) is included in the dataset regardless of whether it has been reviewed, so press it only after you have finished reviewing all videos.
+
+::: info If you regenerate the dataset
+Only the per-speaker audio (`audio/`) and list files (`esd.list`, `train.list`, `val.list`) are recreated.
+
+Training checkpoints (`training/`), exported models (`exports/`), and ONNX files in the same directory are left untouched. If the data has changed significantly, train from scratch instead of resuming from the existing checkpoints.
+:::
 
 Specify just one value, `val_ratio`, and the training dataset is automatically created (default 0.1).
 
@@ -218,8 +226,7 @@ data/dataset/<speaker>/
 ├── esd.list                        # <abspath>|<speaker>|JP|<text>
 ├── train.list                      # Random split of esd.list (1 - val_ratio) (seed 42)
 ├── val.list                        # Random split of esd.list val_ratio
-└── sbv2_data/
-    └── config.json                 # SBV2 JP-Extra default settings
+└── config.json                     # SBV2 JP-Extra default settings
 ```
 
 Key defaults in `config.json`:
