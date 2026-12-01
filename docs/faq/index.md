@@ -43,6 +43,18 @@ tts = (
 
 S3 호환 엔드포인트 (MinIO, Cloudflare R2 등) 는 `AWS_ENDPOINT_URL_S3` 환경변수로 지정하면 됩니다.
 
+## 내부 로그 보기
+
+HayaKoe 는 [loguru 의 라이브러리 관례](https://loguru.readthedocs.io/en/stable/resources/recipes.html#configuring-loguru-to-be-used-by-a-library-or-an-application)를 따라 기본적으로 내부 로그를 내보내지 않으며, 호스트 앱의 로깅 설정도 건드리지 않습니다.
+
+모델 다운로드·로드 진행 상황 같은 내부 로그가 필요하면 직접 켜면 됩니다.
+
+```python
+from loguru import logger
+
+logger.enable("hayakoe")
+```
+
 ## 화자를 여러 명 올리면 메모리가 얼마나 더 드나요
 
 BERT 는 모든 화자가 공유하기 때문에, 화자당 늘어나는 건 훨씬 가벼운 synthesizer 몫뿐입니다.
