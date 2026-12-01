@@ -16,13 +16,6 @@ from hayakoe.constants import (
 )
 from hayakoe.logging import logger
 from hayakoe.nlp.japanese.user_dict import apply_word
-from hayakoe.utils.strenum import StrEnum
-
-
-class Lang(StrEnum):
-    """공개 API용 언어 enum."""
-
-    JA = "JP"  # 내부 코드에서는 "JP" 사용
 
 
 # 소스 루트 아래 아티팩트 경로. pre_download 와 prepare/_init_bert 가 같은
