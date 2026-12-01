@@ -194,7 +194,15 @@ Whisper 모델로 전사한 결과를 `transcription.json` 에 저장합니다.
 
 ## 데이터셋 생성
 
-모든 영상의 검토까지 끝나면 대시보드에서 **데이터셋 생성** 버튼이 활성화됩니다.
+검토가 끝난 영상이 하나라도 있으면 대시보드의 **데이터셋 생성** 버튼이 활성화됩니다.
+
+다만 전사 결과(`transcription.json`)가 있는 영상은 검토 여부와 상관없이 모두 데이터셋에 들어가므로, 모든 영상의 검토를 끝낸 뒤 누르세요.
+
+::: danger 데이터셋을 다시 생성하면 학습 결과도 함께 삭제됩니다
+데이터셋 생성은 `data/dataset/` 디렉토리 전체를 지우고 새로 만듭니다.
+
+이 디렉토리 아래에는 **모든 화자** 의 학습 체크포인트(`training/`), 내보낸 모델(`exports/`), 품질 리포트, ONNX 파일도 함께 저장됩니다. 이미 학습한 결과가 있다면 다시 생성하기 전에 따로 백업하세요.
+:::
 
 `val_ratio` 한 값만 지정하면 학습용 데이터셋이 자동으로 만들어집니다 (기본 0.1).
 
@@ -218,8 +226,7 @@ data/dataset/<speaker>/
 ├── esd.list                        # <abspath>|<speaker>|JP|<text>
 ├── train.list                      # esd.list의 (1 - val_ratio) 랜덤 분할 (seed 42)
 ├── val.list                        # esd.list의 val_ratio 랜덤 분할
-└── sbv2_data/
-    └── config.json                 # SBV2 JP-Extra 기본 설정
+└── config.json                     # SBV2 JP-Extra 기본 설정
 ```
 
 `config.json` 의 주요 기본값:
