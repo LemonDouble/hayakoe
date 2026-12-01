@@ -29,7 +29,7 @@ features:
     link: /ja/quickstart/benchmark#ラズベリーパイ-4b-ではどうか
     linkText: ラズベリーパイ ベンチマーク
   - title: メモリ 82% 削減
-    details: "Style-Bert-VITS2 比で CPU RAM 82%、GPU VRAM 61% 削減。<br>1話者あたり CPU モード約 1.4 GB RAM、GPU モード約 1.7 GB VRAM。"
+    details: "Style-Bert-VITS2 比で CPU RAM 82%、GPU VRAM 61% 削減。<br>1話者あたり CPU モード約 1.4 GB RAM、GPU モード約 2.2 GB VRAM。"
     link: /ja/deep-dive/onnx-optimization
     linkText: どうやったのか
   - title: 多話者でも軽量

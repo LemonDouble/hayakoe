@@ -111,7 +111,7 @@ speaker.generate(text, pitch_scale=1.05)
   ]'
 />
 
-実用上は 0.85 ~ 1.3 程度が自然です。
+実用上は 0.8 ~ 1.3 程度が自然です。
 
 ```python
 speaker.generate(text, intonation_scale=1.2)

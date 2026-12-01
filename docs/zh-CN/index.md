@@ -29,7 +29,7 @@ features:
     link: /zh-CN/quickstart/benchmark#raspberry-pi-4b-实测
     linkText: 树莓派基准测试
   - title: 内存减少 82%
-    details: "相比 Style-Bert-VITS2,CPU RAM 减少 82%,GPU VRAM 减少 61%。<br>以 1 个说话人计,CPU 模式约 1.4 GB RAM,GPU 模式约 1.7 GB VRAM。"
+    details: "相比 Style-Bert-VITS2,CPU RAM 减少 82%,GPU VRAM 减少 61%。<br>以 1 个说话人计,CPU 模式约 1.4 GB RAM,GPU 模式约 2.2 GB VRAM。"
     link: /zh-CN/deep-dive/onnx-optimization
     linkText: 是怎么做到的
   - title: 多说话人也很轻量

@@ -29,7 +29,7 @@ features:
     link: /en/quickstart/benchmark#raspberry-pi-4b
     linkText: Raspberry Pi Benchmark
   - title: 82% Memory Savings
-    details: "82% less CPU RAM and 61% less GPU VRAM than Style-Bert-VITS2.<br>For 1 speaker, approx. 1.4 GB RAM in CPU mode, approx. 1.7 GB VRAM in GPU mode."
+    details: "82% less CPU RAM and 61% less GPU VRAM than Style-Bert-VITS2.<br>For 1 speaker, approx. 1.4 GB RAM in CPU mode, approx. 2.2 GB VRAM in GPU mode."
     link: /en/deep-dive/onnx-optimization
     linkText: How we did it
   - title: Lightweight Multi-speaker

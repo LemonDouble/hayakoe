@@ -111,7 +111,7 @@ speaker.generate(text, pitch_scale=1.05)
   ]'
 />
 
-실전에서는 0.85 ~ 1.3 정도가 자연스럽습니다.
+실전에서는 0.8 ~ 1.3 정도가 자연스럽습니다.
 
 ```python
 speaker.generate(text, intonation_scale=1.2)

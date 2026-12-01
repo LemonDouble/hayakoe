@@ -111,7 +111,7 @@ Like `pitch_scale`, moving away from 1.0 introduces slight quality degradation.
   ]'
 />
 
-In practice, 0.85 to 1.3 sounds natural.
+In practice, 0.8 to 1.3 sounds natural.
 
 ```python
 speaker.generate(text, intonation_scale=1.2)
