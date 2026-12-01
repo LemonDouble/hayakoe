@@ -7,7 +7,7 @@ hero:
   tagline: 동영상이나 녹음본만 있으면, 데이터 준비·학습·벤치마크·배포까지 저희가 다 해드릴게요.
   actions:
     - theme: brand
-      text: 10분 만에 써 보기
+      text: 10 분 만에 써 보기
       link: /quickstart/
     - theme: alt
       text: 학습
@@ -21,7 +21,7 @@ hero:
 
 features:
   - title: CPU 실시간 추론
-    details: "ONNX 최적화로 Style-Bert-VITS2 대비 텍스트 길이에 따라 1.3~3.2배 빠른 CPU 단독 추론.<br>GPU에서는 PyTorch로 한층 더 빨라집니다."
+    details: "ONNX 최적화로 Style-Bert-VITS2 대비 텍스트 길이에 따라 1.3~3.2 배 빠른 CPU 단독 추론.<br>GPU에서는 PyTorch로 한층 더 빨라집니다."
     link: /deep-dive/onnx-optimization
     linkText: 어떻게 했나
   - title: AMD64 · ARM64 어디서나
@@ -66,7 +66,7 @@ features:
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_a  —  속삭임A" src="/hayakoe/samples/hello_amitaro_sasayaki_a.wav" />
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_b  —  속삭임B" src="/hayakoe/samples/hello_amitaro_sasayaki_b.wav" />
 
-위 샘플을 내 노트북에서 CPU만으로 직접 만들어 보고 싶다면 [10분 만에 써 보기](/quickstart/)부터 따라 해 보세요.
+위 샘플을 내 노트북에서 CPU만으로 직접 만들어 보고 싶다면 [10 분 만에 써 보기](/quickstart/)부터 따라 해 보세요.
 
 ## 짧게 써보면
 
@@ -99,7 +99,7 @@ tts.speakers["jvnv-F1-jp"].generate(text).save("hello.wav")
 
 바로 `hello.wav`를 들어 보세요!
 
-기본으로 제공되는 화자는 11명입니다.
+기본으로 제공되는 화자는 11 명입니다.
 
 - `jvnv-F1-jp` / `jvnv-F2-jp` / `jvnv-M1-jp` / `jvnv-M2-jp`: JVNV 코퍼스 기반
 - `tsukuyomi_chan`: つくよみちゃんコーパス 기반

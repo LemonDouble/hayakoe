@@ -12,7 +12,7 @@
 
 ## 특징
 
-- **ONNX 최적화**: CPU 실시간 추론 (원본 Style-Bert-VITS2 대비 1.3~3.2배 빠르고 RAM 82% 절감)
+- **ONNX 최적화**: CPU 실시간 추론 (원본 Style-Bert-VITS2 대비 1.3~3.2 배 빠르고 RAM 82% 절감)
 - **torch 불필요**: CPU 추론 시 PyTorch 없이 동작 (경량 설치)
 - **간결한 API**: 체이닝 한 줄 `TTS().load(...).prepare()`
 - **소스 플러그형**: HuggingFace / S3 / 로컬 경로를 섞어서 사용 가능

@@ -25,7 +25,7 @@ GPU 환경에서 `compile=True`를 켰다면 BERT 컴파일까지 더해 수십 
 ::: details GPU 백엔드는 BERT torch.compile까지 함께 준비할 수 있습니다
 `TTS.prepare(compile=True)`는 CUDA 백엔드에서 모델을 로드하고, 공용 BERT에 `torch.compile`까지 적용합니다.
 
-워밍업에 약 80초가 걸리는 대신 문장당 약 20% 빨라지므로, 장기 실행 서버에 권장합니다.
+워밍업에 약 80 초가 걸리는 대신 문장당 약 20% 빨라지므로, 장기 실행 서버에 권장합니다.
 
 `warmup=True`를 함께 주면 더미 추론을 미리 실행해 컴파일 비용을 prepare 단계로 앞당깁니다.
 
