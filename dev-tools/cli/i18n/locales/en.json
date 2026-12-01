@@ -134,9 +134,9 @@
   "training.config.param.warmup_epochs.label": "Warmup epochs",
   "training.config.param.warmup_epochs.help": "Gradually ramps up the learning rate from 0 at the start of training.\nSimilar to accelerating slowly when starting a car instead of flooring it.\n\n▸ With warmup: Prevents early instability and\n  leads to smoother convergence.\n▸ Set to 0: Training starts immediately at the configured learning rate.\n\nRecommended: 0–3 epochs.\n             If training is unstable early on, try 1–2.",
   "training.config.param.freeze_JP_bert.label": "Freeze JP BERT encoder",
-  "training.config.param.freeze_JP_bert.help": "Freezes the weights of the text understanding component (BERT)\nso it is not updated during training.\n\n▸ Enabled: Preserves BERT's pre-learned Japanese knowledge.\n  Effective at preventing overfitting with small datasets\n  (~200 utterances or fewer). Also improves training speed and memory usage.\n▸ Disabled: BERT is fine-tuned along with the rest, allowing\n  more natural pronunciation and intonation when data is sufficient.\n\nRecommended: 200 utterances or fewer → ON\n             500+ utterances → OFF",
+  "training.config.param.freeze_JP_bert.help": "Freezes the text encoder layer that projects BERT embeddings\n(bert_proj). BERT itself is never trained: its embeddings are\nprecomputed during preprocessing.\n\n▸ Enabled: Keeps how the pretrained model uses BERT embeddings.\n  Effective at preventing overfitting with small datasets\n  (~200 utterances or fewer).\n▸ Disabled: This layer is fine-tuned along with the rest, allowing\n  more natural pronunciation and intonation when data is sufficient.\n\nRecommended: 200 utterances or fewer → ON\n             500+ utterances → OFF",
   "training.config.param.freeze_style.label": "Freeze style encoder",
-  "training.config.param.freeze_style.help": "Freezes the style encoder weights that express\nspeaker tone and emotion.\n\n▸ Enabled: Preserves existing style expressiveness.\n  Useful when data is limited or you want to keep\n  the base model's emotional range.\n▸ Disabled: Freely learns the new speaker's style.\n  Generally preferred when data is sufficient.\n\nRecommended: Usually OFF.\n             Try ON if training results sound monotonous.",
+  "training.config.param.freeze_style.help": "Freezes the text encoder layer that projects style vectors\n(style_proj).\n\n▸ Enabled: Preserves existing style expressiveness.\n  Useful when data is limited or you want to keep\n  the base model's emotional range.\n▸ Disabled: Freely learns the new speaker's style.\n  Generally preferred when data is sufficient.\n\nRecommended: Usually OFF.\n             Try ON if training results sound monotonous.",
   "training.config.param.freeze_decoder.label": "Freeze decoder",
   "training.config.param.freeze_decoder.help": "Freezes the decoder weights that generate the final audio.\n\n▸ Enabled: The audio generation component stays unchanged;\n  only the text interpretation part is trained.\n  Faster training, but limited quality improvement.\n▸ Disabled: The decoder is also trained,\n  producing audio better suited to the speaker.\n\nRecommended: Usually OFF.\n             No need to enable unless you have a specific reason.",
 
@@ -249,7 +249,7 @@
 
   "publish.backend.prompt": "Which backend to deploy?",
   "publish.backend.cpu": "CPU (ONNX) — For servers/local without GPU, BERT Q8 + ONNX Runtime",
-  "publish.backend.gpu": "GPU (PyTorch) — torch.compile + CUDA Graph, minimum latency",
+  "publish.backend.gpu": "GPU (PyTorch) — torch.compile support, minimum latency",
   "publish.backend.both": "CPU + GPU (recommended) — Deploy for both environments",
   "publish.backend.back": "Back",
 

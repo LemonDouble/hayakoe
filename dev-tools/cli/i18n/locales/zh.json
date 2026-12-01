@@ -134,9 +134,9 @@
   "training.config.param.warmup_epochs.label": "热身轮数",
   "training.config.param.warmup_epochs.help": "训练初期将学习率从 0 逐步升高的阶段。\n类似于汽车起步时缓慢加速而不是急加速。\n\n▸ 设置后: 防止训练初期的不稳定，\n  收敛更加平稳。\n▸ 设为 0: 直接使用设定的学习率开始训练。\n\n建议: 0～3 轮。\n      如果训练初期不稳定，可以尝试设为 1～2。",
   "training.config.param.freeze_JP_bert.label": "冻结 JP BERT 编码器",
-  "training.config.param.freeze_JP_bert.help": "固定文本理解部分 (BERT) 的权重，\n使其不参与训练。\n\n▸ 开启: 保留 BERT 已学习的日语知识。\n  数据较少时（约 200 条以下）可有效防止过拟合。\n  训练速度和显存占用也会改善。\n▸ 关闭: BERT 也会一起微调，数据充足时\n  可以学习到更自然的发音和语调。\n\n建议: 数据 200 条以下 → ON\n      数据 500 条以上 → OFF",
+  "training.config.param.freeze_JP_bert.help": "固定文本编码器中转换 BERT 嵌入的层 (bert_proj) 的权重。\nBERT 本身的嵌入在预处理时已预先计算，\n无论此设置如何都不会参与训练。\n\n▸ 开启: 保留预训练模型使用 BERT 嵌入的方式。\n  数据较少时（约 200 条以下）可有效防止过拟合。\n▸ 关闭: 该层也会一起微调，数据充足时\n  可以学习到更自然的发音和语调。\n\n建议: 数据 200 条以下 → ON\n      数据 500 条以上 → OFF",
   "training.config.param.freeze_style.label": "冻结风格编码器",
-  "training.config.param.freeze_style.help": "固定表达说话人语气/情感的风格编码器权重。\n\n▸ 开启: 保留现有的风格表达能力。\n  数据较少或希望保留原有模型情感表达力时有用。\n▸ 关闭: 自由学习新说话人的风格特征。\n  数据充足时通常选择关闭。\n\n建议: 通常设为 OFF。\n      如果训练结果单调，可以尝试 ON。",
+  "training.config.param.freeze_style.help": "固定文本编码器中转换风格向量的层 (style_proj) 的权重。\n\n▸ 开启: 保留现有的风格表达能力。\n  数据较少或希望保留原有模型情感表达力时有用。\n▸ 关闭: 自由学习新说话人的风格特征。\n  数据充足时通常选择关闭。\n\n建议: 通常设为 OFF。\n      如果训练结果单调，可以尝试 ON。",
   "training.config.param.freeze_decoder.label": "冻结解码器",
   "training.config.param.freeze_decoder.help": "固定生成最终语音的解码器权重。\n\n▸ 开启: 语音生成部分不变，\n  只训练文本理解部分。\n  训练速度更快，但音质提升幅度有限。\n▸ 关闭: 解码器也参与训练，\n  可以产出适合该说话人的音质。\n\n建议: 通常设为 OFF。\n      非特殊情况无需开启。",
 
@@ -249,7 +249,7 @@
 
   "publish.backend.prompt": "要部署哪个后端？",
   "publish.backend.cpu": "CPU (ONNX) — 无 GPU 的服务器/本地用，BERT Q8 + ONNX Runtime",
-  "publish.backend.gpu": "GPU (PyTorch) — torch.compile + CUDA Graph，最低延迟",
+  "publish.backend.gpu": "GPU (PyTorch) — 支持 torch.compile，最低延迟",
   "publish.backend.both": "CPU + GPU（推荐）— 同时部署两种环境",
   "publish.backend.back": "返回",
 

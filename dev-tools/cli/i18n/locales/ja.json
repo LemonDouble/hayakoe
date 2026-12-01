@@ -134,9 +134,9 @@
   "training.config.param.warmup_epochs.label": "ウォームアップエポック",
   "training.config.param.warmup_epochs.help": "学習初期に学習率を 0 から徐々に上げていく区間です。\n車を発進させるとき急加速せずゆっくり速度を上げるのに似ています。\n\n▸ 設定すると: 学習初期の不安定を防ぎ、\n  より安定的に収束します。\n▸ 0 にすると: 最初から設定した学習率で開始します。\n\n推奨: 0～3 エポック。\n      学習が初期に不安定な場合は 1～2 に設定してみてください。",
   "training.config.param.freeze_JP_bert.label": "JP BERT エンコーダー凍結",
-  "training.config.param.freeze_JP_bert.help": "テキストを理解する部分 (BERT) の重みを固定して\n学習しないようにします。\n\n▸ オンにすると: BERT が既に学習した日本語知識を保持します。\n  データが少ない場合（約 200 文以下）、過学習防止に\n  効果的です。学習速度とメモリ使用量も改善されます。\n▸ オフにすると: BERT もファインチューニングされ、データが十分な場合\n  より自然な発音とイントネーションを学習できます。\n\n推奨: データ 200 文以下 → ON\n      データ 500 文以上 → OFF",
+  "training.config.param.freeze_JP_bert.help": "テキストエンコーダー内で BERT 埋め込みを変換する層 (bert_proj) の\n重みを固定します。BERT 自体は前処理で埋め込みを事前計算するため、\nこの設定に関係なく学習されません。\n\n▸ オンにすると: 事前学習モデルが BERT 埋め込みを反映する方式を保持します。\n  データが少ない場合（約 200 文以下）、過学習防止に\n  効果的です。\n▸ オフにすると: この層もファインチューニングされ、データが十分な場合\n  より自然な発音とイントネーションを学習できます。\n\n推奨: データ 200 文以下 → ON\n      データ 500 文以上 → OFF",
   "training.config.param.freeze_style.label": "スタイルエンコーダー凍結",
-  "training.config.param.freeze_style.help": "話者の話し方や感情を表現するスタイルエンコーダーの重みを\n固定します。\n\n▸ オンにすると: 既存のスタイル表現力を保持します。\n  データが少ない場合や、既存モデルの感情表現力を\n  維持したい場合に有効です。\n▸ オフにすると: 新しい話者のスタイル特性を自由に学習します。\n  データが十分な場合はオフにするのが一般的です。\n\n推奨: 通常は OFF。\n      学習結果が単調な場合は ON を試してみてください。",
+  "training.config.param.freeze_style.help": "テキストエンコーダー内でスタイルベクトルを変換する層 (style_proj) の\n重みを固定します。\n\n▸ オンにすると: 既存のスタイル表現力を保持します。\n  データが少ない場合や、既存モデルの感情表現力を\n  維持したい場合に有効です。\n▸ オフにすると: 新しい話者のスタイル特性を自由に学習します。\n  データが十分な場合はオフにするのが一般的です。\n\n推奨: 通常は OFF。\n      学習結果が単調な場合は ON を試してみてください。",
   "training.config.param.freeze_decoder.label": "デコーダー凍結",
   "training.config.param.freeze_decoder.help": "最終音声を生成するデコーダーの重みを固定します。\n\n▸ オンにすると: 音声生成部分は変更されず、\n  テキスト解釈部分のみ学習します。\n  学習は速くなりますが、音質改善の幅が限られます。\n▸ オフにすると: デコーダーも学習し、\n  その話者に合った音質を出せるようになります。\n\n推奨: 通常は OFF。\n      特殊な場合でなければオフのままで構いません。",
 
@@ -249,7 +249,7 @@
 
   "publish.backend.prompt": "どのバックエンドをデプロイしますか？",
   "publish.backend.cpu": "CPU (ONNX) — GPU なしのサーバー/ローカル用、BERT Q8 + ONNX Runtime",
-  "publish.backend.gpu": "GPU (PyTorch) — torch.compile + CUDA Graph、最小レイテンシ",
+  "publish.backend.gpu": "GPU (PyTorch) — torch.compile 対応、最小レイテンシ",
   "publish.backend.both": "CPU + GPU (推奨) — 両方の環境にデプロイ",
   "publish.backend.back": "戻る",
 

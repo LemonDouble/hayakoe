@@ -134,9 +134,9 @@
   "training.config.param.warmup_epochs.label": "워밍업 에포크",
   "training.config.param.warmup_epochs.help": "학습 초반에 학습률을 0부터 서서히 올려주는 구간입니다.\n자동차를 출발할 때 급가속 대신 천천히 속도를 올리는 것과 비슷합니다.\n\n▸ 설정하면: 학습 초반 불안정을 방지하여\n  더 안정적으로 수렴합니다.\n▸ 0으로 두면: 처음부터 바로 설정된 학습률로 시작합니다.\n\n권장: 0~3 에포크.\n      학습이 초반에 불안정하면 1~2로 설정해보세요.",
   "training.config.param.freeze_JP_bert.label": "JP BERT 인코더 동결",
-  "training.config.param.freeze_JP_bert.help": "텍스트를 이해하는 부분(BERT)의 가중치를 고정하여\n학습하지 않습니다.\n\n▸ 켜면: BERT가 이미 학습한 일본어 지식을 보존합니다.\n  데이터가 적을 때(~200문장 이하) 과적합을 방지하는 데\n  효과적입니다. 학습 속도와 메모리 사용량도 개선됩니다.\n▸ 끄면: BERT도 함께 미세조정되어, 데이터가 충분할 때\n  더 자연스러운 발음과 억양을 학습할 수 있습니다.\n\n권장: 데이터 200문장 이하 → ON\n      데이터 500문장 이상 → OFF",
+  "training.config.param.freeze_JP_bert.help": "텍스트 인코더에서 BERT 임베딩을 받아 변환하는 층(bert_proj)의\n가중치를 고정합니다. BERT 자체는 전처리에서 임베딩을 미리\n계산해 두므로, 이 설정과 상관없이 학습되지 않습니다.\n\n▸ 켜면: 사전학습 모델이 BERT 임베딩을 반영하던 방식을 유지합니다.\n  데이터가 적을 때(~200문장 이하) 과적합을 방지하는 데\n  효과적입니다.\n▸ 끄면: 이 층도 함께 미세조정되어, 데이터가 충분할 때\n  더 자연스러운 발음과 억양을 학습할 수 있습니다.\n\n권장: 데이터 200문장 이하 → ON\n      데이터 500문장 이상 → OFF",
   "training.config.param.freeze_style.label": "스타일 인코더 동결",
-  "training.config.param.freeze_style.help": "화자의 말투/감정을 표현하는 스타일 인코더의 가중치를\n고정합니다.\n\n▸ 켜면: 기존 스타일 표현력을 보존합니다.\n  데이터가 적거나, 기존 모델의 감정 표현력을\n  유지하고 싶을 때 유용합니다.\n▸ 끄면: 새로운 화자의 스타일 특성을 자유롭게 학습합니다.\n  데이터가 충분하면 끄는 것이 일반적입니다.\n\n권장: 일반적으로 OFF.\n      학습 결과가 단조롭다면 ON으로 시도해보세요.",
+  "training.config.param.freeze_style.help": "텍스트 인코더에서 스타일 벡터를 받아 변환하는 층(style_proj)의\n가중치를 고정합니다.\n\n▸ 켜면: 기존 스타일 표현력을 보존합니다.\n  데이터가 적거나, 기존 모델의 감정 표현력을\n  유지하고 싶을 때 유용합니다.\n▸ 끄면: 새로운 화자의 스타일 특성을 자유롭게 학습합니다.\n  데이터가 충분하면 끄는 것이 일반적입니다.\n\n권장: 일반적으로 OFF.\n      학습 결과가 단조롭다면 ON으로 시도해보세요.",
   "training.config.param.freeze_decoder.label": "디코더 동결",
   "training.config.param.freeze_decoder.help": "최종 음성을 생성하는 디코더의 가중치를 고정합니다.\n\n▸ 켜면: 음성 생성 부분은 변경되지 않고,\n  텍스트 해석 부분만 학습합니다.\n  학습이 빨라지지만 음질 개선 폭이 제한됩니다.\n▸ 끄면: 디코더도 함께 학습하여\n  해당 화자에 맞는 음질을 낼 수 있습니다.\n\n권장: 일반적으로 OFF.\n      특수한 경우가 아니면 끌 필요 없습니다.",
 
@@ -249,7 +249,7 @@
 
   "publish.backend.prompt": "어떤 백엔드를 배포할까요?",
   "publish.backend.cpu": "CPU (ONNX) — GPU 없는 서버/로컬용, BERT Q8 + ONNX Runtime",
-  "publish.backend.gpu": "GPU (PyTorch) — torch.compile + CUDA Graph, 최소 지연",
+  "publish.backend.gpu": "GPU (PyTorch) — torch.compile 지원, 최소 지연",
   "publish.backend.both": "CPU + GPU (권장) — 양쪽 환경 모두 배포",
   "publish.backend.back": "뒤로",
 
