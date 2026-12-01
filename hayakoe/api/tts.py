@@ -178,8 +178,10 @@ class TTS:
                     # TF32 matmul 허용 (Ampere+). eager 경로도 혜택을 받으며
                     # 음질 영향은 무시 가능한 수준.
                     torch.set_float32_matmul_precision("high")
+                # BERT 초기화가 끝난 뒤에 백엔드를 확정해야, 실패 후 prepare() 를
+                # 다시 부를 때 BERT 초기화를 건너뛰지 않는다.
+                self._init_bert(backend)
                 self._backend = backend
-                self._init_bert()
 
             # 아직 materialize 되지 않은 화자만 추린다. 락 안에서 스냅샷을
             # 만들므로 순회 중 load() 가 _specs 를 변경해도 안전하다.
@@ -298,7 +300,7 @@ class TTS:
                 f"  torch.cuda.is_available(): {torch.cuda.is_available()}"
             )
 
-    def _init_bert(self) -> None:
+    def _init_bert(self, backend: str) -> None:
         from hayakoe.nlp import bert_models
 
         tok_dir = self._bert_source.fetch(_TOKENIZER_PREFIX)
@@ -307,7 +309,7 @@ class TTS:
                 pretrained_model_name_or_path=str(tok_dir),
             )
 
-        if self._backend == "onnx":
+        if backend == "onnx":
             from hayakoe.models.infer_onnx import create_cpu_session
 
             onnx_dir = self._bert_source.fetch(_BERT_PREFIX["onnx"])
