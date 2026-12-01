@@ -1,7 +1,6 @@
 """텍스트 → 음소 시퀀스 공통 전처리 (torch-free).
 
-PyTorch 경로(``infer.get_text``), ONNX 경로(``infer_onnx.get_text_onnx``),
-BERT 배치 경로(``api.speaker._preprocess_nlp``)가 공유한다. add_blank
+PyTorch 경로(``infer.get_text``)와 ``api.speaker._preprocess_nlp`` 가 공유한다. add_blank
 intersperse 와 word2ph 보정처럼 어긋나면 BERT feature 정렬이 깨지는 로직을
 한 곳에 둔다. torch 를 import 하지 않으므로 CPU/ONNX 경로에서도 안전하다.
 """

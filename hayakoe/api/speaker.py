@@ -221,7 +221,6 @@ class Speaker:
         pitch_scale: float = 1.0,
         intonation_scale: float = 1.0,
         style_weight: float = 1.0,
-        batch_bert: bool = True,
         with_timing: bool = False,
     ) -> AudioResult:
         """텍스트에서 음성을 생성한다 (thread-safe).
@@ -244,10 +243,6 @@ class Speaker:
             pitch_scale: 피치 배율 (1.0 = 변경 없음).
             intonation_scale: 억양 배율 (1.0 = 변경 없음).
             style_weight: 스타일 벡터 가중치 (0.0-1.0).
-            batch_bert: 다중 문장 텍스트에서 문장별 BERT 추론을 한 번의
-                배치로 처리한다 (기본 ``True``). ``False`` 면 문장마다
-                개별 추론한다 (배치 padding 과 수치가 미세하게 다를 수
-                있어 검증/비교용).
             with_timing: phoneme 별 발음 구간을 함께 반환한다 (기본 ``False``).
                 립싱크처럼 음소 타이밍이 필요할 때만 켠다. 합성에 실제로
                 쓰인 duration 을 그대로 쓰므로 오디오와 정확히 일치한다.
@@ -278,9 +273,7 @@ class Speaker:
         if with_timing:
             self._ensure_timing_supported()
         with self._gen_lock:
-            return self._generate_locked(
-                text, params, batch_bert=batch_bert, with_timing=with_timing,
-            )
+            return self._generate_locked(text, params, with_timing=with_timing)
 
     def _validated_params(self, **kwargs) -> _SynthesisParams:
         """합성 파라미터를 묶고, 합성을 시작하기 전에 잘못된 값을 거부한다."""
@@ -323,7 +316,6 @@ class Speaker:
         text: str,
         params: _SynthesisParams,
         *,
-        batch_bert: bool = True,
         with_timing: bool = False,
     ) -> AudioResult:
         sentences = _split_sentences(text)
@@ -333,36 +325,15 @@ class Speaker:
                 data=np.zeros(0, dtype=np.int16),
                 timings=[] if with_timing else None,
             )
-        if len(sentences) == 1:
-            audio, timings = self._synthesize_one(text, params)
-            return self._to_audio_result(audio, timings if with_timing else None)
 
         sr = self._hps.data.sampling_rate
-        bp = self._predict_pauses(
-            sentences, params.style, params.style_weight,
-            params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
-        )
-
-        if not batch_bert:
-            sentence_outputs = [self._synthesize_one(s, params) for s in sentences]
-        else:
-            style_vec = self._get_style_vector(params.style, params.style_weight)
-            nlp_results = [self._preprocess_nlp(s) for s in sentences]
-            if self._backend == "onnx":
-                bert_features = self._batch_bert_onnx(nlp_results)
-                sentence_outputs = [
-                    self._synthesize_one_with_features(nlp, feature, style_vec, params)
-                    for nlp, feature in zip(nlp_results, bert_features)
-                ]
-            else:
-                bert_features = self._batch_bert_pytorch(nlp_results)
-                synthesized = self._synth_batch_pytorch(
-                    nlp_results, bert_features, style_vec, params,
-                )
-                sentence_outputs = [
-                    self._finish_sentence(audio, nlp[1], durations, params)
-                    for nlp, (audio, durations) in zip(nlp_results, synthesized)
-                ]
+        bp = None
+        if len(sentences) > 1:
+            bp = self._predict_pauses(
+                sentences, params.style, params.style_weight,
+                params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
+            )
+        sentence_outputs = self._synthesize_sentences(sentences, params)
 
         parts: list[NDArray] = []
         timings: list[PhonemeTiming] = []
@@ -415,9 +386,7 @@ class Speaker:
 
         Args:
             text: 합성할 텍스트.
-            lang 이하: :meth:`generate` 와 동일한 파라미터
-                (``batch_bert`` 는 받지 않는다 — 전체 문장 BERT 배치는
-                첫 청크 지연을 키워 스트리밍 목적에 반한다).
+            lang 이하: :meth:`generate` 와 동일한 파라미터 (``with_timing`` 제외).
 
         Yields:
             문장별 :class:`AudioResult`. 두 번째 문장부터 앞에 무음이 포함된다.
@@ -527,7 +496,7 @@ class Speaker:
                         sentences, params.style, params.style_weight,
                         params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
                     )
-                audio, _ = self._synthesize_one(sentence, params)
+                [(audio, _)] = self._synthesize_sentences([sentence], params)
             trailing = _measure_trailing_silence(audio, sr)
             max_peak = max(max_peak, float(np.abs(audio).max()))
             pcm = self._to_pcm(audio, peak=max_peak)
@@ -540,26 +509,27 @@ class Speaker:
             prev_trailing = trailing
             yield AudioResult(sr=sr, data=pcm)
 
-    def _synthesize_one(
-        self, text: str, params: _SynthesisParams,
-    ) -> tuple[NDArray, list[PhonemeTiming]]:
-        """단일 텍스트 → ``(float32 오디오 배열, phoneme 타이밍)``."""
+    def _synthesize_sentences(
+        self, sentences: list[str], params: _SynthesisParams,
+    ) -> list[tuple[NDArray, list[PhonemeTiming]]]:
+        """문장마다 ``(float32 오디오 배열, phoneme 타이밍)`` 을 만든다. BERT 는 한 번에 배치로 돌린다."""
         style_vec = self._get_style_vector(params.style, params.style_weight)
-
-        phone_ids: NDArray | list[int] = []
-        durations = None
+        nlp_results = [self._preprocess_nlp(sentence) for sentence in sentences]
         if self._backend == "onnx":
-            audio, phone_ids, durations = self._generate_onnx(
-                text, style_vec, params.speaker_id,
-                params.speed, params.sdp_ratio, params.noise, params.noise_w,
-            )
+            bert_features = self._batch_bert_onnx(nlp_results)
+            synthesized = [
+                self._synth_onnx(nlp, feature, style_vec, params)
+                for nlp, feature in zip(nlp_results, bert_features)
+            ]
         else:
-            audio, phone_ids, durations = self._generate_pytorch(
-                text, style_vec, params.speaker_id,
-                params.speed, params.sdp_ratio, params.noise, params.noise_w,
+            bert_features = self._batch_bert_pytorch(nlp_results)
+            synthesized = self._synth_batch_pytorch(
+                nlp_results, bert_features, style_vec, params,
             )
-
-        return self._finish_sentence(audio, phone_ids, durations, params)
+        return [
+            self._finish_sentence(audio, nlp[1], durations, params)
+            for nlp, (audio, durations) in zip(nlp_results, synthesized)
+        ]
 
     def _finish_sentence(
         self, audio: NDArray, phone_ids, durations: Optional[NDArray],
@@ -597,8 +567,6 @@ class Speaker:
             data=self._to_pcm(audio),
             timings=timings,
         )
-
-    # ── BERT 배치 추론 ──
 
     def _preprocess_nlp(self, text: str) -> tuple:
         """NLP 전처리 (BERT 제외): (norm_text, phone_seq, tone_seq, lang_seq, word2ph)."""
@@ -674,36 +642,6 @@ class Speaker:
 
         return self._expand_bert_features(res, nlp_results, clean_texts)
 
-    def _synth_with_features_pytorch(
-        self, phone_seq, tone_seq, lang_seq, ja_bert, style_vec,
-        sid, speed, sdp_ratio, noise, noise_w,
-    ) -> tuple[NDArray, NDArray]:
-        """pre-computed BERT 특징으로 PyTorch 합성. ``(audio, durations)`` 를 반환한다."""
-        import torch
-
-        net_g = self._net_g
-        device = self._device
-
-        with torch.no_grad():
-            phones = torch.LongTensor(phone_seq)
-            x = phones.to(device).unsqueeze(0)
-            x_len = torch.LongTensor([phones.size(0)]).to(device)
-            t = torch.LongTensor(tone_seq).to(device).unsqueeze(0)
-            lang = torch.LongTensor(lang_seq).to(device).unsqueeze(0)
-            b = ja_bert.to(device).unsqueeze(0)
-            sv = torch.from_numpy(style_vec).to(device).unsqueeze(0)
-            sid_t = torch.LongTensor([sid]).to(device)
-
-            output = net_g.infer(
-                x, x_len, sid_t, t, lang, b,
-                style_vec=sv, length_scale=speed,
-                sdp_ratio=sdp_ratio, noise_scale=noise, noise_scale_w=noise_w,
-            )
-            return (
-                output[0][0, 0].data.cpu().float().numpy(),
-                output[1].sum(2)[0, 0].data.cpu().float().numpy(),
-            )
-
     def _synth_batch_pytorch(
         self, nlp_results: list[tuple], bert_features: list, style_vec: NDArray,
         params: _SynthesisParams,
@@ -755,52 +693,31 @@ class Speaker:
                 ))
         return outputs
 
-    def _synth_with_features_onnx(
-        self, phone_seq, tone_seq, lang_seq, ja_bert, style_vec,
-        sid, speed, sdp_ratio, noise, noise_w,
+    def _synth_onnx(
+        self, nlp: tuple, ja_bert: NDArray, style_vec: NDArray, params: _SynthesisParams,
     ) -> tuple[NDArray, Optional[NDArray]]:
-        """pre-computed BERT 특징으로 ONNX 합성. ``(audio, durations)`` 를 반환한다."""
+        """미리 구한 BERT 특징으로 한 문장을 합성한다. ``(audio, durations)`` 를 반환한다."""
         from hayakoe.models.infer_onnx import SHRINK_ARENA
 
+        _, phone_seq, tone_seq, lang_seq, _ = nlp
         x = np.array(phone_seq, dtype=np.int64)[np.newaxis, :]
         x_len = np.array([len(phone_seq)], dtype=np.int64)
         t = np.array(tone_seq, dtype=np.int64)[np.newaxis, :]
         lang = np.array(lang_seq, dtype=np.int64)[np.newaxis, :]
         b = ja_bert[np.newaxis, :, :].astype(np.float32)
         s = style_vec[np.newaxis, :].astype(np.float32)
-        sid_arr = np.array([sid], dtype=np.int64)
+        sid_arr = np.array([params.speaker_id], dtype=np.int64)
 
         output = self._synth_session.run(None, run_options=SHRINK_ARENA, input_feed={
             "x": x, "x_lengths": x_len, "sid": sid_arr,
             "tone": t, "language": lang, "bert": b, "style_vec": s,
-            "noise_scale": np.array([noise], dtype=np.float32),
-            "length_scale": np.array([speed], dtype=np.float32),
-            "noise_scale_w": np.array([noise_w], dtype=np.float32),
-            "sdp_ratio": np.array([sdp_ratio], dtype=np.float32),
+            "noise_scale": np.array([params.noise], dtype=np.float32),
+            "length_scale": np.array([params.speed], dtype=np.float32),
+            "noise_scale_w": np.array([params.noise_w], dtype=np.float32),
+            "sdp_ratio": np.array([params.sdp_ratio], dtype=np.float32),
         })
         durations = output[1][0] if len(output) > 1 else None
         return output[0][0, 0], durations
-
-    def _synthesize_one_with_features(
-        self, nlp: tuple, ja_bert, style_vec: NDArray, params: _SynthesisParams,
-    ) -> tuple[NDArray, list[PhonemeTiming]]:
-        """pre-computed BERT 특징으로 단일 문장 → ``(오디오, phoneme 타이밍)``."""
-        _, phone_seq, tone_seq, lang_seq, _ = nlp
-
-        durations = None
-        if self._backend == "onnx":
-            audio, durations = self._synth_with_features_onnx(
-                phone_seq, tone_seq, lang_seq, ja_bert, style_vec,
-                params.speaker_id, params.speed, params.sdp_ratio,
-                params.noise, params.noise_w,
-            )
-        else:
-            audio, durations = self._synth_with_features_pytorch(
-                phone_seq, tone_seq, lang_seq, ja_bert, style_vec,
-                params.speaker_id, params.speed, params.sdp_ratio,
-                params.noise, params.noise_w,
-            )
-        return self._finish_sentence(audio, phone_seq, durations, params)
 
     def _build_timings(
         self, phone_ids, durations: Optional[NDArray],
@@ -826,44 +743,6 @@ class Speaker:
             ))
             elapsed_frames += frames
         return timings
-
-    # ── 단일 문장 추론 ──
-
-    def _generate_onnx(self, text, style_vec, sid, speed, sdp_ratio, noise, noise_w):
-        from hayakoe.models.infer_onnx import infer_onnx
-
-        return infer_onnx(
-            text=text,
-            style_vec=style_vec,
-            sdp_ratio=sdp_ratio,
-            noise_scale=noise,
-            noise_scale_w=noise_w,
-            length_scale=speed,
-            sid=sid,
-            hps=self._hps,
-            bert_session=self._bert_session,
-            synth_session=self._synth_session,
-        )
-
-    def _generate_pytorch(self, text, style_vec, sid, speed, sdp_ratio, noise, noise_w):
-        import torch
-
-        from hayakoe.models.infer import infer
-
-        net_g = self._net_g
-        with torch.no_grad():
-            return infer(
-                text=text,
-                sdp_ratio=sdp_ratio,
-                noise_scale=noise,
-                noise_scale_w=noise_w,
-                length_scale=speed,
-                sid=sid,
-                hps=self._hps,
-                net_g=net_g,
-                device=self._device,
-                style_vec=style_vec,
-            )
 
     # ── 문장 경계 무음 예측 ──
 
@@ -911,17 +790,17 @@ class Speaker:
             durations_to_boundary_pauses,
             plan_boundary_pauses,
         )
-        from hayakoe.models.infer_onnx import SHRINK_ARENA, get_text_onnx
+        from hayakoe.models.infer_onnx import SHRINK_ARENA
 
         text, boundary_runs, total_runs = plan_boundary_pauses(sentences)
-        bert, phones, tones, lang_ids = get_text_onnx(
-            text, self._hps, self._bert_session,
-        )
+        nlp = self._preprocess_nlp(text)
+        _, phones, tones, lang_ids, _ = nlp
+        [bert] = self._batch_bert_onnx([nlp])
 
-        x = phones[np.newaxis, :]
+        x = np.array(phones, dtype=np.int64)[np.newaxis, :]
         x_len = np.array([len(phones)], dtype=np.int64)
-        t = tones[np.newaxis, :]
-        lang = lang_ids[np.newaxis, :]
+        t = np.array(tones, dtype=np.int64)[np.newaxis, :]
+        lang = np.array(lang_ids, dtype=np.int64)[np.newaxis, :]
         b = bert[np.newaxis, :, :].astype(np.float32)
         s = style_vec[np.newaxis, :].astype(np.float32)
         sid_arr = np.array([sid], dtype=np.int64)
@@ -935,7 +814,7 @@ class Speaker:
         })[0][0]  # [phone_len]
 
         return durations_to_boundary_pauses(
-            durations, phones.tolist(), boundary_runs, total_runs, self._hps,
+            durations, phones, boundary_runs, total_runs, self._hps,
         )
 
     def __repr__(self) -> str:
