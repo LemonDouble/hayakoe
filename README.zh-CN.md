@@ -1,4 +1,4 @@
-**[한국어](./README.md)** | **[日本語](./README.ja.md)** | **简体中文** | **[繁體中文](./README.zh-TW.md)** | **[English](./README.en.md)**
+**[한국어](https://github.com/LemonDouble/hayakoe/blob/main/README.md)** | **[日本語](https://github.com/LemonDouble/hayakoe/blob/main/README.ja.md)** | **简体中文** | **[繁體中文](https://github.com/LemonDouble/hayakoe/blob/main/README.zh-TW.md)** | **[English](https://github.com/LemonDouble/hayakoe/blob/main/README.en.md)**
 
 # HayaKoe
 
@@ -129,7 +129,7 @@ tts.speakers["jvnv-F1-jp"].generate("こんにちは").save("output.wav")
 - 预训练模型 (DeBERTa): CC BY-SA 4.0 ([ku-nlp/deberta-v2-large-japanese-char-wwm](https://huggingface.co/ku-nlp/deberta-v2-large-japanese-char-wwm))
 - 英语→片假名词典数据: GPL-3.0 ([loanwords_gairaigo](https://github.com/jamesohortle/loanwords_gairaigo))
 
-许可证全文见 [LICENSE](./LICENSE)、[LGPL_LICENSE](./LGPL_LICENSE) 和 [GPL_LICENSE](./GPL_LICENSE) 文件，发行包（wheel）的 `hayakoe-*.dist-info/licenses/` 中也附带全文。
+许可证全文见 [LICENSE](https://github.com/LemonDouble/hayakoe/blob/main/LICENSE)、[LGPL_LICENSE](https://github.com/LemonDouble/hayakoe/blob/main/LGPL_LICENSE) 和 [GPL_LICENSE](https://github.com/LemonDouble/hayakoe/blob/main/GPL_LICENSE) 文件，发行包（wheel）的 `hayakoe-*.dist-info/licenses/` 中也附带全文。
 
 ## Credits
 

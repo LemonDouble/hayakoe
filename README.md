@@ -1,4 +1,4 @@
-**한국어** | **[日本語](./README.ja.md)** | **[简体中文](./README.zh-CN.md)** | **[繁體中文](./README.zh-TW.md)** | **[English](./README.en.md)**
+**한국어** | **[日本語](https://github.com/LemonDouble/hayakoe/blob/main/README.ja.md)** | **[简体中文](https://github.com/LemonDouble/hayakoe/blob/main/README.zh-CN.md)** | **[繁體中文](https://github.com/LemonDouble/hayakoe/blob/main/README.zh-TW.md)** | **[English](https://github.com/LemonDouble/hayakoe/blob/main/README.en.md)**
 
 # HayaKoe
 
@@ -129,7 +129,7 @@ GPU에서 실행하려면 `TTS()`를 `TTS(device="cuda")`로 바꾸면 됩니다
 - 사전학습 모델 (DeBERTa): CC BY-SA 4.0 ([ku-nlp/deberta-v2-large-japanese-char-wwm](https://huggingface.co/ku-nlp/deberta-v2-large-japanese-char-wwm))
 - 영어→카타카나 사전 데이터: GPL-3.0 ([loanwords_gairaigo](https://github.com/jamesohortle/loanwords_gairaigo))
 
-라이선스 전문은 [LICENSE](./LICENSE) · [LGPL_LICENSE](./LGPL_LICENSE) · [GPL_LICENSE](./GPL_LICENSE) 파일에 있으며, 배포 패키지(wheel)의 `hayakoe-*.dist-info/licenses/`에도 동봉됩니다.
+라이선스 전문은 [LICENSE](https://github.com/LemonDouble/hayakoe/blob/main/LICENSE) · [LGPL_LICENSE](https://github.com/LemonDouble/hayakoe/blob/main/LGPL_LICENSE) · [GPL_LICENSE](https://github.com/LemonDouble/hayakoe/blob/main/GPL_LICENSE) 파일에 있으며, 배포 패키지(wheel)의 `hayakoe-*.dist-info/licenses/`에도 동봉됩니다.
 
 ## Credits
 

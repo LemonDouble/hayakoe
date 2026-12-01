@@ -1,4 +1,4 @@
-**[한국어](./README.md)** | **[日本語](./README.ja.md)** | **[简体中文](./README.zh-CN.md)** | **[繁體中文](./README.zh-TW.md)** | **English**
+**[한국어](https://github.com/LemonDouble/hayakoe/blob/main/README.md)** | **[日本語](https://github.com/LemonDouble/hayakoe/blob/main/README.ja.md)** | **[简体中文](https://github.com/LemonDouble/hayakoe/blob/main/README.zh-CN.md)** | **[繁體中文](https://github.com/LemonDouble/hayakoe/blob/main/README.zh-TW.md)** | **English**
 
 # HayaKoe
 
@@ -129,7 +129,7 @@ You can **[listen to voice samples for each speaker on the documentation site](h
 - Pretrained Model (DeBERTa): CC BY-SA 4.0 ([ku-nlp/deberta-v2-large-japanese-char-wwm](https://huggingface.co/ku-nlp/deberta-v2-large-japanese-char-wwm))
 - English-to-Katakana Dictionary Data: GPL-3.0 ([loanwords_gairaigo](https://github.com/jamesohortle/loanwords_gairaigo))
 
-Full license texts are available in [LICENSE](./LICENSE) · [LGPL_LICENSE](./LGPL_LICENSE) · [GPL_LICENSE](./GPL_LICENSE), and are also bundled with the distributed package (wheel) under `hayakoe-*.dist-info/licenses/`.
+Full license texts are available in [LICENSE](https://github.com/LemonDouble/hayakoe/blob/main/LICENSE) · [LGPL_LICENSE](https://github.com/LemonDouble/hayakoe/blob/main/LGPL_LICENSE) · [GPL_LICENSE](https://github.com/LemonDouble/hayakoe/blob/main/GPL_LICENSE), and are also bundled with the distributed package (wheel) under `hayakoe-*.dist-info/licenses/`.
 
 ## Credits
 
