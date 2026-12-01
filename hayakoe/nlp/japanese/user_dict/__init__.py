@@ -17,7 +17,6 @@ import threading
 import traceback
 from pathlib import Path
 from typing import Optional
-from uuid import uuid4
 
 import pyopenjtalk
 
@@ -29,8 +28,8 @@ from hayakoe.nlp.japanese.user_dict.part_of_speech_data import (
 from hayakoe.nlp.japanese.user_dict.word_model import UserDictWord, WordTypes
 
 
-# 프로세스 메모리 상에 유지되는 사용자 사전. 키는 단어 UUID.
-_user_dict: dict[str, UserDictWord] = {}
+# 프로세스 메모리 상에 유지되는 사용자 사전.
+_user_dict: list[UserDictWord] = []
 
 # apply_word 의 스냅샷→재빌드→커밋을 직렬화하는 락. 락 없이 동시 호출되면
 # 각 호출이 서로의 단어가 빠진 스냅샷으로 사전을 재빌드해, 마지막 재빌드가
@@ -50,7 +49,7 @@ def _cleanup_current_dict_dir() -> None:
 atexit.register(_cleanup_current_dict_dir)
 
 
-def _rebuild_compiled_dict(user_dict: dict[str, UserDictWord]) -> None:
+def _rebuild_compiled_dict(user_dict: list[UserDictWord]) -> None:
     """주어진 사전을 임시 .dic 로 컴파일하고 pyopenjtalk 에 적용한다.
 
     실패 시 새로 만든 임시 디렉터리만 정리하고 예외를 전파하므로, 이전 사전
@@ -72,7 +71,7 @@ def _rebuild_compiled_dict(user_dict: dict[str, UserDictWord]) -> None:
             f"{word.inflectional_type},{word.inflectional_form},{word.stem},"
             f"{word.yomi},{word.pronunciation},"
             f"{word.accent_type}/{word.mora_count},{word.accent_associative_rule}\n"
-            for word in user_dict.values()
+            for word in user_dict
         )
         csv_path.write_text(csv_text, encoding="utf-8")
 
@@ -138,15 +137,12 @@ def apply_word(
     accent_type: int,
     word_type: Optional[WordTypes] = None,
     priority: Optional[int] = None,
-) -> str:
+) -> None:
     """신규 단어를 프로세스 메모리 상 사용자 사전에 추가하고 pyopenjtalk 에 반영한다.
 
     등록된 단어는 디스크에 영구 저장되지 않으며, 프로세스가 종료되면 함께 사라진다.
     재빌드가 실패하면 메모리 사전은 이전 상태 그대로 유지된다.
     thread-safe: 동시 호출은 내부 락으로 직렬화된다.
-
-    Returns:
-        추가된 단어에 발행된 UUID.
     """
     word = _create_word(
         surface=surface,
@@ -155,12 +151,9 @@ def apply_word(
         word_type=word_type,
         priority=priority,
     )
-    word_uuid = str(uuid4())
     with _apply_lock:
-        candidate = {**_user_dict, word_uuid: word}
-        _rebuild_compiled_dict(candidate)
-        _user_dict[word_uuid] = word
-    return word_uuid
+        _rebuild_compiled_dict([*_user_dict, word])
+        _user_dict.append(word)
 
 
 def registered_surfaces() -> set[str]:
@@ -168,7 +161,7 @@ def registered_surfaces() -> set[str]:
 
     정규화 단계에서 외래어 사전 치환이 사용자 등록어를 덮지 않도록 하는 데 쓴다.
     """
-    return {word.surface for word in list(_user_dict.values())}
+    return {word.surface for word in list(_user_dict)}
 
 
 def _search_cost_candidates(context_id: int) -> list[int]:
