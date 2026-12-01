@@ -124,17 +124,23 @@ class S3Source:
         local_base.mkdir(parents=True, exist_ok=True)
 
         paginator = client.get_paginator("list_objects_v2")
+        found_any = False
         for page in paginator.paginate(Bucket=self.bucket, Prefix=key_prefix):
             for obj in page.get("Contents", []):
                 key: str = obj["Key"]
                 rel = key[len(key_prefix):]
                 if not rel or rel.endswith("/"):
                     continue
+                found_any = True
                 dest = local_base / rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 if dest.exists():
                     continue  # 단순 캐시: 한 번 받으면 재사용
                 client.download_file(self.bucket, key, str(dest))
+
+        # 빈 prefix 에 마커를 남기면 나중에 업로드해도 빈 캐시를 계속 쓴다.
+        if not found_any:
+            raise FileNotFoundError(f"S3 source missing: s3://{self.bucket}/{key_prefix}")
 
         # 마커는 전체 루프가 무사히 끝난 뒤에만 기록한다 — 중간에 끊기면
         # 다음 fetch 가 다시 나열하며 빠진 파일만 이어받는다.
