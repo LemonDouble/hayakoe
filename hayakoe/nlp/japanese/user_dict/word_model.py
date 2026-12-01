@@ -9,7 +9,7 @@ from enum import Enum
 from re import findall, fullmatch
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 
 USER_DICT_MIN_PRIORITY = 0
@@ -20,6 +20,8 @@ class UserDictWord(BaseModel):
     """
     사전 컴파일에 사용되는 정보
     """
+
+    model_config = ConfigDict(validate_assignment=True)
 
     surface: str = Field(title="표층형")
     priority: int = Field(
@@ -36,13 +38,11 @@ class UserDictWord(BaseModel):
     yomi: str = Field(title="읽기")
     pronunciation: str = Field(title="발음")
     accent_type: int = Field(title="악센트형")
-    mora_count: Optional[int] = Field(title="모라 수", default=None)
+    mora_count: Optional[int] = Field(title="모라 수", default=None, validate_default=True)
     accent_associative_rule: str = Field(title="악센트 결합 규칙")
 
-    class Config:
-        validate_assignment = True
-
-    @validator("surface")
+    @field_validator("surface")
+    @classmethod
     def convert_to_zenkaku(cls, surface):
         # 빈 표기나 줄바꿈은 사전 CSV 행을 깨뜨려 mecab 사전 컴파일이 segfault 로 죽는다.
         if not surface or "\n" in surface or "\r" in surface:
@@ -54,7 +54,8 @@ class UserDictWord(BaseModel):
             )
         )
 
-    @validator("pronunciation", pre=True)
+    @field_validator("pronunciation", mode="before")
+    @classmethod
     def check_is_katakana(cls, pronunciation):
         if not fullmatch(r"[ァ-ヴー]+", pronunciation):
             raise ValueError("발음은 유효한 카타카나여야 합니다.")
@@ -78,8 +79,10 @@ class UserDictWord(BaseModel):
                     )
         return pronunciation
 
-    @validator("mora_count", pre=True, always=True)
-    def check_mora_count_and_accent_type(cls, mora_count, values):
+    @field_validator("mora_count", mode="before")
+    @classmethod
+    def check_mora_count_and_accent_type(cls, mora_count, info: ValidationInfo):
+        values = info.data
         if "pronunciation" not in values or "accent_type" not in values:
             # 적절한 위치에서 오류가 발생하도록 함
             return mora_count
