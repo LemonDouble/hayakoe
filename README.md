@@ -255,7 +255,7 @@ tts = TTS().load("jvnv-F1-jp").prepare()
 # 읽기만 등록 (악센트는 평판)
 tts.add_word(surface="担々麺", reading="タンタンメン")
 
-# 악센트 위치도 지정 (3번째 모라에서 피치 하강)
+# 악센트 위치도 지정 (3번째 모라 다음에 피치 하강)
 tts.add_word(surface="担々麺", reading="タンタンメン", accent=3)
 ```
 
