@@ -42,7 +42,7 @@ tts.pre_download(device='cuda')"
 FROM python:${PYTHON_VERSION}-slim-bookworm AS prod
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ffmpeg libsm6 libxext6 x264 gcc \
+        gcc \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /server
