@@ -95,11 +95,11 @@ Transformer encoder 구조이며, self-attention 으로 음소가 앞뒤 문맥�
 
 개념적으로 BERT 의 축소판이라고 볼 수 있습니다. BERT 는 단어 · 문장 수준, Text Encoder 는 음소 수준이라는 차이가 있습니다.
 
-### Duration Predictor (SDP)
+### Duration Predictor (DP · SDP)
 
-각 음소를 **몇 프레임 동안** 발음할지 예측하는 모듈입니다. "안" 은 5 프레임, "녕" 은 4 프레임 같은 식입니다.
+각 음소를 **몇 프레임 동안** 발음할지 예측하는 모듈입니다. "こ" 는 5 프레임, "ん" 은 4 프레임 같은 식입니다.
 
-"SDP" 는 **Stochastic Duration Predictor** 의 약자입니다. 결정적 (deterministic) 이 아니라 확률 분포에서 샘플링하기 때문에 같은 문장이라도 매 호출마다 억양 · 속도가 조금씩 달라집니다.
+결정적 (deterministic) 인 **DP** 와, 확률 분포에서 샘플링하는 **SDP (Stochastic Duration Predictor)** 두 가지가 있고, 합성 시 `sdp_ratio` (기본 0.2) 비율로 두 예측을 섞습니다. SDP 몫 때문에 같은 문장이라도 매 호출마다 억양 · 속도가 조금씩 달라집니다.
 
 HayaKoe 는 이 모듈을 본래 용도 외에 **문장 경계 pause 예측** 에도 재활용합니다. 자세한 내용은 [문장 경계 pause — Duration Predictor](./duration-predictor) 에서 다룹니다.
 
