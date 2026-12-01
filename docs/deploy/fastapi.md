@@ -96,7 +96,9 @@ FastAPI async 핸들러에서 동기 `generate()` 를 그대로 부르면 이벤
 비동기 핸들러에서는 반드시 async 래퍼를 쓰세요.
 
 ::: details 내부 동작 — async 래퍼가 하는 일
-`agenerate` / `astream` 은 내부적으로 `asyncio.to_thread` 로 동기 함수를 워커 스레드에 오프로드합니다. 스트리밍은 문장 단위로 yield 하며 중간중간 이벤트 루프를 양보해, 다른 요청이 대기하지 않습니다.
+`agenerate` 는 `asyncio.to_thread` 로 동기 `generate` 를 워커 스레드에 오프로드합니다.
+
+`astream` 은 스트림마다 전용 워커 스레드 하나를 두고 문장 단위로 yield 합니다. 공유 기본 executor 를 쓰지 않으므로, 대기 중인 스트림이 많아도 다른 `to_thread` 호출이 막히지 않습니다.
 :::
 
 ### 3. 동시성은 자동으로 안전

@@ -20,7 +20,7 @@ tts_gpu = TTS(device="cuda").load("tsukuyomi_chan").prepare()
 
 ::: details CPU 경로 구성
 - **BERT** — `bert_q8.onnx` (Q8 양자화 DeBERTa), ONNX Runtime `CPUExecutionProvider`
-- **Synthesizer** — `synthesizer.onnx` (ONNX 로 export 된 VITS 디코더)
+- **Synthesizer** — `synthesizer.onnx` (텍스트 인코더부터 디코더까지 VITS 전체를 ONNX 로 export 한 그래프)
 - **Duration Predictor** — `duration_predictor.onnx`
 :::
 
@@ -33,7 +33,7 @@ tts_gpu = TTS(device="cuda").load("tsukuyomi_chan").prepare()
 
 ::: details GPU 경로 구성
 - **BERT** — FP32 DeBERTa 가 GPU VRAM 에 올라가 임베딩을 계산합니다. 양자화하지 않아 CPU ONNX 경로보다 정밀도가 약간 높습니다. `prepare(compile=True)` 시 `torch.compile` 이 적용되는 유일한 구성 요소입니다.
-- **Synthesizer** — PyTorch VITS 디코더 (eager 실행).
+- **Synthesizer** — PyTorch VITS 전체 (텍스트 인코더 ~ 디코더, eager 실행).
 - **Duration Predictor** — Synthesizer 와 같은 PyTorch 경로 (eager 실행).
 :::
 

@@ -133,7 +133,7 @@ Synthesizer 의 마지막 모듈입니다. Flow 가 만든 latent 벡터를 입�
 
 Style-Bert-VITS2 계열 특유의 구성 요소로, 화자별 safetensors 와 함께 `style_vectors.npy` 로 제공됩니다.
 
-HayaKoe 는 현재 단순화를 위해 **Neutral 스타일만** 사용합니다. 다양한 스타일 선택 지원은 추후 개선 예정입니다.
+HayaKoe 에서는 `generate(style="Happy")` 처럼 `style` 인자로 스타일을 고릅니다 (기본값 `Neutral`). 화자가 지원하는 스타일 목록은 `list(speaker.styles)` 로 확인할 수 있습니다.
 
 ### Prosody (운율)
 

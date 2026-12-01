@@ -73,7 +73,7 @@ BERT 특징은 이후 Synthesizer 의 합성 품질에 직접 반영됩니다. �
 
 여기가 실제 음성이 만들어지는 부분입니다. 입력은 `(음소열, 억양, BERT 임베딩, 스타일 벡터)`, 출력은 **해당 문장 분량의 파형** 입니다.
 
-이 중 **스타일 벡터** 는 `.load(speaker)` 시점에 해당 화자의 `style_vectors.npy` 에서 함께 로드되는 값으로, 화자의 말투 · 톤 특성을 하나의 벡터로 압축한 표상입니다. HayaKoe 는 현재 단순화를 위해 Neutral 스타일만 사용하며 (→ [용어 정리 — Style Vector](./glossary#style-vector)), 매 합성 호출마다 이 값이 그대로 주입됩니다.
+이 중 **스타일 벡터** 는 `.load(speaker)` 시점에 해당 화자의 `style_vectors.npy` 에서 함께 로드되는 값으로, 화자의 말투 · 톤 특성을 하나의 벡터로 압축한 표상입니다. 합성 호출마다 `style` 인자(기본값 `Neutral`)에 해당하는 벡터가 주입됩니다 (→ [용어 정리 — Style Vector](./glossary#style-vector)).
 
 Synthesizer 내부는 네 개의 서브 모듈로 나뉘어 있으며, 텍스트 정보가 이 순서로 흘러가며 파형으로 변환됩니다.
 
@@ -115,7 +115,7 @@ HayaKoe 는 **Duration Predictor 를 본래 용도 외에 한 번 더 재활용*
 
 마지막으로 각 문장의 파형을 순서대로 이어 붙이고, 문장과 문장 사이에 [5 단계](#_5-문장-경계-pause-예측) 에서 예측한 길이만큼 무음 샘플을 끼워 넣습니다.
 
-최종 출력은 44.1 kHz · 단일 채널 float32 파형 (NumPy array) 입니다. `.save()` 를 호출하면 WAV 파일로 저장됩니다.
+최종 출력은 44.1 kHz · 단일 채널 16-bit PCM 을 담은 `AudioResult` 입니다 (`AudioResult.data` 는 int16 NumPy 배열). `.save()` 를 호출하면 WAV 파일로 저장됩니다.
 
 Streaming API (`astream()`) 를 사용하면 문장 하나가 완성될 때마다 즉시 yield 되므로, 전체 합성이 끝나기 전에 재생을 시작할 수 있습니다. 긴 텍스트에서 **첫 음성까지의 지연을 크게 줄이는** 효과가 있습니다 (→ [스트리밍 예제](/quickstart/streaming)).
 

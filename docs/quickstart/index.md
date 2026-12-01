@@ -37,8 +37,6 @@
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_a  —  속삭임A" src="/hayakoe/samples/hello_amitaro_sasayaki_a.wav" />
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_b  —  속삭임B" src="/hayakoe/samples/hello_amitaro_sasayaki_b.wav" />
 
-::: info 자체 화자 학습은 준비 중
-녹음본을 준비해서 자체 화자를 학습시키는 가이드는 따로 정리 중입니다.
-
-준비가 끝나는 대로 [자체 화자 학습](/training/) 섹션에 올려두겠습니다.
+::: info 자체 화자 학습
+녹음본으로 자체 화자를 학습시키는 방법은 [자체 화자 학습](/training/) 섹션에서 다룹니다.
 :::
