@@ -517,13 +517,15 @@ class Speaker:
         # 달라진다. 지금까지 본 최대 피크로 나눠 (게인은 내려가기만 함)
         # 이미 내보낸 청크를 소급 조정하지 않으면서 다이내믹스를 보존한다.
         max_peak = 0.0
-
-        bp = self._predict_pauses(
-            text, sentences, params.style, params.style_weight,
-            params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
-        )
+        bp = None
 
         for i, sentence in enumerate(sentences):
+            if i == 1:
+                # pause 는 두 번째 청크부터 쓰이므로, 첫 청크 지연을 줄이려고 그 뒤에 예측한다.
+                bp = self._predict_pauses(
+                    text, sentences, params.style, params.style_weight,
+                    params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
+                )
             audio, _ = self._synthesize_one(sentence, params)
             trailing = _measure_trailing_silence(audio, sr)
             max_peak = max(max_peak, float(np.abs(audio).max()))
