@@ -148,7 +148,7 @@ uv sync
 
 전처리 GUI 와 학습 CLI 에 필요한 라이브러리(FastAPI, Whisper, audio-separator, torchaudio 등)가 한 번에 설치됩니다.
 
-### 4. GPU(CUDA) PyTorch 설치
+### 4. GPU(CUDA) 드라이버 확인
 
 데이터 준비(①)·학습(②) 단계는 내부에서 ML 모델을 돌리기 때문에 NVIDIA GPU 가 필수입니다.
 
@@ -176,13 +176,11 @@ nvidia-smi
 
 출력 첫 줄 우측의 `CUDA Version` 이 본인 드라이버가 지원하는 **최대 CUDA 버전** 입니다 (위 예시라면 13.0).
 
-그 이하 버전의 PyTorch 빌드를 골라 설치하세요 (아래 예시는 CUDA 12.6 기준).
+PyTorch 는 3단계의 `uv sync` 가 이미 설치했습니다. 레포의 lock 파일에 고정된 PyTorch 2.11 (CUDA 13.0 빌드) 이 설치되므로, 여기 표시된 `CUDA Version` 이 **13.0 이상** 이어야 합니다. 그보다 낮다면 NVIDIA 드라이버를 업데이트하세요.
 
-```bash
-uv pip install torch --index-url https://download.pytorch.org/whl/cu126
-```
-
-다른 CUDA 버전을 쓸 때는 `cu126` 자리에 본인에게 맞는 버전(`cu118`, `cu121`, `cu124`, `cu128` 등)을 넣으세요.
+::: warning `uv pip install torch` 로 다른 CUDA 빌드를 깔지 마세요
+`uv run` 은 실행할 때마다 환경을 lock 파일에 맞추기 때문에, 직접 설치한 PyTorch 가 lock 버전으로 되돌아갑니다.
+:::
 
 설치 확인:
 
