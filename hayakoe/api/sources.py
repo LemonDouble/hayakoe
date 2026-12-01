@@ -49,7 +49,7 @@ class HFSource:
     token: Optional[str] = None
 
     def fetch(self, prefix: str) -> Path:
-        from huggingface_hub import snapshot_download
+        from huggingface_hub import HfApi, snapshot_download
         from huggingface_hub.errors import LocalEntryNotFoundError
 
         kwargs = dict(
@@ -58,19 +58,32 @@ class HFSource:
             revision=self.revision,
             token=self.token,
         )
+        # 받다가 끊긴 캐시도 파일은 있으므로, 끝까지 받은 prefix 에만 마커를 남겨 구분한다.
+        marker = self.cache_dir / "hf" / ".hayakoe_synced" / self.repo / self.revision / prefix / "done"
         try:
-            # 캐시 우선: 한 번 받은 스냅샷은 네트워크 없이 그대로 쓴다.
-            # (pre_download 후 런타임은 오프라인이어도 동작해야 한다는 계약.
-            #  네트워크가 drop 되는 환경에서 revision 재해석 시도가 타임아웃
-            #  재시도에 걸리면 prepare 가 분 단위로 블록되는 문제도 함께 방지)
-            local = Path(snapshot_download(self.repo, local_files_only=True, **kwargs))
-            # 같은 repo 를 여러 prefix 로 쓰면 스냅샷은 이미 있어도 이 prefix 만
-            # 비어 있을 수 있다. 그때는 캐시를 믿지 않고 받아야 한다.
-            if _has_files(local / prefix):
-                return local / prefix
+            cached: Optional[Path] = Path(
+                snapshot_download(self.repo, local_files_only=True, **kwargs)
+            ) / prefix
         except LocalEntryNotFoundError:
-            pass
-        return Path(snapshot_download(self.repo, **kwargs)) / prefix
+            cached = None
+        has_cache = cached is not None and _has_files(cached)
+        # 캐시 우선: 완료된 캐시는 네트워크 없이 쓴다 (pre_download 후 런타임은
+        # 오프라인이어도 동작해야 한다는 계약).
+        if has_cache and marker.exists():
+            return cached
+
+        # snapshot_download 는 네트워크가 끊기면 받다 만 캐시를 조용히 돌려주므로,
+        # 먼저 연결을 확인해야 마커를 믿을 수 있다. 연결이 안 되면 있는 캐시라도 쓴다.
+        try:
+            HfApi(token=self.token).model_info(self.repo, revision=self.revision)
+        except Exception:
+            if has_cache:
+                return cached
+            raise
+        local = Path(snapshot_download(self.repo, **kwargs)) / prefix
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        return local
 
     def upload(self, prefix: str, local_dir: Path) -> None:
         from huggingface_hub import HfApi
