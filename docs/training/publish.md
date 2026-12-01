@@ -81,14 +81,18 @@ CPU + GPU (권장)  — 두 환경 모두에 배포
 저장되는 `.env` 예시:
 
 ```env
-HF_TOKEN=hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   # write 권한 HuggingFace 액세스 토큰
-HAYAKOE_HF_REPO=lemondouble/hayakoe-voices       # 화자 파일이 업로드될 HF 레포 (org/repo 형식)
+# write 권한 HuggingFace 액세스 토큰
+HF_TOKEN="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+# 화자 파일이 업로드될 HF 레포 (org/repo 형식)
+HAYAKOE_HF_REPO="lemondouble/hayakoe-voices"
 ```
 :::
 
 ### AWS S3
 
 버킷 이름 (+ 선택적 prefix) 과 AWS 자격 증명(`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) 을 입력합니다. 엔드포인트 URL 은 비워 두면 됩니다.
+
+S3 업로드에는 `boto3` 가 필요한데, `uv sync` 만으로는 설치되지 않습니다. S3 · S3-호환 스토리지를 쓴다면 `uv sync --extra s3` 로 설치하세요.
 
 ### S3-호환 스토리지 (R2, MinIO 등)
 
@@ -103,23 +107,28 @@ Cloudflare R2, MinIO, Wasabi 같은 S3-호환 스토리지를 쓸 때는 **엔�
 **AWS S3**
 
 ```env
-HAYAKOE_S3_BUCKET=my-tts-bucket                # 화자 파일이 업로드될 S3 버킷 이름
-HAYAKOE_S3_PREFIX=hayakoe-voices               # 버킷 내 경로 prefix (비워 두면 버킷 루트)
-AWS_ACCESS_KEY_ID=<your_access_key_here>       # AWS 액세스 키 ID
-AWS_SECRET_ACCESS_KEY=<your_secret_key_here>   # AWS 시크릿 액세스 키
-AWS_REGION=ap-northeast-2                      # S3 리전 (예시는 서울)
+# 버킷 이름과 버킷 내 경로 prefix (prefix 를 비워 두면 버킷 루트)
+HAYAKOE_S3_BUCKET="my-tts-bucket"
+HAYAKOE_S3_PREFIX="hayakoe-voices"
+AWS_ACCESS_KEY_ID="<your_access_key_here>"
+AWS_SECRET_ACCESS_KEY="<your_secret_key_here>"
+# S3 리전 (예시는 서울)
+AWS_REGION="ap-northeast-2"
 # AWS_ENDPOINT_URL_S3 는 비워 둠 (AWS S3 는 자동 결정)
 ```
 
 **S3-호환 (Cloudflare R2)**
 
 ```env
-HAYAKOE_S3_BUCKET=my-tts-bucket                                 # 업로드될 R2 버킷 이름
-HAYAKOE_S3_PREFIX=hayakoe-voices                                # 버킷 내 경로 prefix (비워 두면 버킷 루트)
-AWS_ACCESS_KEY_ID=<your_access_key_here>                        # R2 대시보드에서 발급한 Access Key ID
-AWS_SECRET_ACCESS_KEY=<your_secret_key_here>                    # R2 Secret Access Key
-AWS_REGION=auto                                                 # R2 는 항상 auto
-AWS_ENDPOINT_URL_S3=https://abc123def.r2.cloudflarestorage.com  # R2 엔드포인트 (계정별 고유)
+HAYAKOE_S3_BUCKET="my-tts-bucket"
+HAYAKOE_S3_PREFIX="hayakoe-voices"
+# R2 대시보드에서 발급한 키
+AWS_ACCESS_KEY_ID="<your_access_key_here>"
+AWS_SECRET_ACCESS_KEY="<your_secret_key_here>"
+# R2 는 항상 auto
+AWS_REGION="auto"
+# R2 엔드포인트 (계정별 고유)
+AWS_ENDPOINT_URL_S3="https://abc123def.r2.cloudflarestorage.com"
 ```
 :::
 
@@ -129,7 +138,8 @@ AWS_ENDPOINT_URL_S3=https://abc123def.r2.cloudflarestorage.com  # R2 엔드포�
 
 ::: details 저장되는 환경 변수 예시
 ```env
-HAYAKOE_LOCAL_PATH=/srv/hayakoe-voices   # 화자 파일을 복사할 로컬 디렉토리 경로
+# 화자 파일을 복사할 로컬 디렉토리 경로
+HAYAKOE_LOCAL_PATH="/srv/hayakoe-voices"
 ```
 :::
 
@@ -155,12 +165,12 @@ HAYAKOE_LOCAL_PATH=/srv/hayakoe-voices   # 화자 파일을 복사할 로컬 디
             └── duration_predictor.onnx
 ```
 
-BERT 모델도 `pytorch/bert/` 와 `onnx/bert/` 아래에 공유 위치로 함께 올라갑니다. 런타임은 화자별 파일과 공통 BERT 를 같은 캐시 규칙으로 내려받습니다.
+BERT 모델은 올라가지 않습니다. 런타임은 BERT 를 기본적으로 공식 레포(`hf://lemondouble/hayakoe`)에서 내려받으며, `TTS(bert_source=...)` 로 바꿀 수 있습니다.
 :::
 
 ## 6. ONNX export (자동)
 
-CPU 백엔드(`CPU (ONNX)` · `CPU + GPU`) 를 고르면, 업로드 직전에 PyTorch 체크포인트를 ONNX 로 자동 변환합니다. 별도의 `cli export` 커맨드는 없습니다.
+CPU 백엔드(`CPU (ONNX)` · `CPU + GPU`) 를 고르면, 업로드 직전에 PyTorch 체크포인트를 ONNX 로 자동 변환합니다. 업로드 없이 ONNX 만 만들고 싶다면 `uv run poe cli export <체크포인트.safetensors> <출력 디렉토리>` 를 쓰면 됩니다.
 
 변환 결과는 `<dataset>/onnx/` 에 캐시되어, 같은 체크포인트를 다시 publish 할 때는 재사용됩니다. 강제로 재변환하고 싶으면 이 폴더를 지우고 publish 를 다시 돌리세요.
 
