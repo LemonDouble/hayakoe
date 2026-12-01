@@ -91,11 +91,11 @@ Transformer encoder 结构,通过 self-attention 使音素参考前后上下文�
 
 概念上可以看作 BERT 的缩小版。BERT 在词·句子层面,Text Encoder 在音素层面。
 
-### Duration Predictor (SDP)
+### Duration Predictor (DP · SDP)
 
-预测每个音素 **发音多少帧** 的模块。例如"安"5 帧、"宁"4 帧。
+预测每个音素 **发音多少帧** 的模块。例如"こ"5 帧、"ん"4 帧。
 
-"SDP" 是 **Stochastic Duration Predictor** 的缩写。由于从概率分布中采样而非确定性,即使是同一句话每次调用韵律·速度也会略有不同。
+分为确定性 (deterministic) 的 **DP** 和从概率分布中采样的 **SDP (Stochastic Duration Predictor)** 两种,合成时按 `sdp_ratio`(默认 0.2)的比例混合两者的预测。由于 SDP 部分的存在,即使是同一句话每次调用韵律·速度也会略有不同。
 
 HayaKoe 在原本用途之外还将此模块 **复用于句子边界 pause 预测**。详情请参见 [句子边界 pause — Duration Predictor](./duration-predictor)。
 
@@ -129,7 +129,7 @@ Synthesizer 的最后一个模块。接收 Flow 生成的 latent 向量,生成 *
 
 这是 Style-Bert-VITS2 系列特有的组件,与每个说话人的 safetensors 一起以 `style_vectors.npy` 提供。
 
-HayaKoe 目前为简化 **仅使用 Neutral 风格**。多样风格选择支持计划在后续改进中加入。
+在 HayaKoe 中,通过 `generate(style="Happy")` 这样的 `style` 参数选择风格(默认值 `Neutral`)。说话人支持的风格列表可通过 `list(speaker.styles)` 查看。
 
 ### Prosody (韵律)
 

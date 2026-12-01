@@ -15,7 +15,7 @@
 
 ### Source 接口
 
-所有源实现 **"按 prefix 将文件下载到本地缓存并返回路径"** 的公共接口。
+所有源实现 **"按 prefix 将文件准备到本地并返回该路径"** 的公共接口。远程源(HF · S3)返回下载到缓存的路径,本地源返回原始路径。
 
 ```python
 class Source(Protocol):
@@ -60,7 +60,7 @@ HuggingFace 网页 URL (`https://huggingface.co/user/repo`) 也会自动规范�
 
 ### 缓存
 
-所有源存储在同一缓存根目录下。
+HF · S3 源存储在同一缓存根目录下。本地源不复制到缓存,直接返回原始路径。
 
 缓存路径通过 `HAYAKOE_CACHE` 环境变量指定,未指定时默认为 `$CWD/hayakoe_cache`。
 

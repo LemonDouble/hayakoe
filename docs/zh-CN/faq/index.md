@@ -16,7 +16,7 @@ export HAYAKOE_CACHE=/var/cache/hayakoe
 tts = TTS(cache_dir="/var/cache/hayakoe")
 ```
 
-HuggingFace · S3 · 本地源全部存储在同一根目录下。
+HuggingFace · S3 源下载到该根目录下,本地源则不复制,直接读取原始路径。
 
 ## 从 Private HuggingFace 或 S3 获取模型
 
@@ -50,7 +50,9 @@ BERT 由所有说话人共享,每个说话人增加的仅是轻量得多的 synt
 出于好奇在本地实际运行了基准脚本,数字可能因硬件·OS·torch 版本·ORT 构建而异,请 **仅看增长趋势而非绝对值**。
 
 ::: info 测量环境
-- GPU — NVIDIA RTX 3090 (24 GB), Driver 580.126.09
+- CPU — AMD Ryzen 9 3950X (16 核), WSL2
+- GPU — NVIDIA RTX 3080 (10 GB), Driver 610.88
+- 软件 — ONNX Runtime 1.23.2, PyTorch 2.11.0 (CUDA 13.0)
 - 文本 — 日语两句(含句子边界,约 50 字)
 - 说话人 — `jvnv-F1-jp`, `jvnv-F2-jp`, `jvnv-M1-jp`, `jvnv-M2-jp`
 - 每个场景在独立 Python 进程中运行(防止堆污染)
@@ -60,12 +62,12 @@ BERT 由所有说话人共享,每个说话人增加的仅是轻量得多的 synt
 
 | 说话人数 | CPU (ONNX) RAM | GPU (PyTorch) RAM | GPU VRAM |
 | :------ | -------------: | ----------------: | -------: |
-| 1 人    | ≈ 1.7 GB       | ≈ 1.3 GB          | ≈ 1.8 GB |
-| 4 人    | ≈ 2.8 GB       | ≈ 1.5 GB          | ≈ 2.6 GB |
+| 1 人    | ≈ 1.1 GB       | ≈ 1.2 GB          | ≈ 1.7 GB |
+| 4 人    | ≈ 2.1 GB       | ≈ 1.3 GB          | ≈ 2.5 GB |
 
 新增 3 个说话人后增加的量除以 3,每个说话人大约如下。
 
-- **CPU RAM** — 约 +360 MB / 说话人
+- **CPU RAM** — 约 +330 MB / 说话人
 - **GPU VRAM** — 约 +280 MB / 说话人
 
 ### 4 人同时运行时
@@ -74,13 +76,13 @@ BERT 由所有说话人共享,每个说话人增加的仅是轻量得多的 synt
 
 | 场景        | CPU RAM peak | GPU RAM peak | GPU VRAM peak |
 | :---------- | -----------: | -----------: | ------------: |
-| 1 说话人合成 | ≈ 2.0 GB     | ≈ 2.3 GB     | ≈ 1.7 GB      |
-| 4 说话人顺序 | ≈ 3.2 GB     | ≈ 2.1 GB     | ≈ 2.6 GB      |
-| 4 说话人同时 | ≈ 3.2 GB     | ≈ 2.2 GB     | ≈ 2.8 GB      |
+| 1 说话人合成 | ≈ 1.7 GB     | ≈ 2.1 GB     | ≈ 1.7 GB      |
+| 4 说话人顺序 | ≈ 2.7 GB     | ≈ 2.1 GB     | ≈ 2.7 GB      |
+| 4 说话人同时 | ≈ 2.9 GB     | ≈ 2.2 GB     | ≈ 3.1 GB      |
 
 即使同时运行内存也不会变成 4 倍。
 
-CPU 侧 ORT 内部已经在做并行化所以"顺序 vs 同时"差异几乎没有,GPU VRAM 同时运行也只多约 +200 MB。
+同时运行比顺序运行仅多出约 +200 MB 的 CPU RAM 和约 +400 MB 的 GPU VRAM。
 
 ### 自行复现
 

@@ -43,7 +43,7 @@ uv run poe preprocess
 
 ```text
 ERROR:    [Errno 98] error while attempting to bind on address
-('0.0.0.0', 8000): address already in use
+('127.0.0.1', 8000): address already in use
 ```
 
 使用 `--port` 选项指定其他空闲端口重新运行即可(例如:8123)。
@@ -194,7 +194,15 @@ uv run poe preprocess --port 8123
 
 ## 数据集生成
 
-所有视频审核完成后,仪表盘上的 **数据集生成** 按钮会被激活。
+只要有一个视频审核完成,仪表盘上的 **数据集生成** 按钮就会被激活。
+
+不过,有转写结果(`transcription.json`)的视频无论是否审核都会全部进入数据集,因此请在所有视频审核完成后再点击。
+
+::: info 重新生成数据集时
+只会重新生成各说话人的音频(`audio/`)和列表文件(`esd.list`、`train.list`、`val.list`)。
+
+同一目录下的训练检查点(`training/`)、导出的模型(`exports/`)和 ONNX 文件会原样保留。如果数据变化较大,请不要从已有检查点继续训练,而是从头重新训练。
+:::
 
 只需指定 `val_ratio` 一个值即可自动生成训练数据集(默认 0.1)。
 
@@ -218,8 +226,7 @@ data/dataset/<speaker>/
 ├── esd.list                        # <abspath>|<speaker>|JP|<text>
 ├── train.list                      # esd.list 的 (1 - val_ratio) 随机分割 (seed 42)
 ├── val.list                        # esd.list 的 val_ratio 随机分割
-└── sbv2_data/
-    └── config.json                 # SBV2 JP-Extra 默认配置
+└── config.json                     # SBV2 JP-Extra 默认配置
 ```
 
 `config.json` 的主要默认值:

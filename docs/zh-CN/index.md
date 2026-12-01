@@ -21,19 +21,19 @@ hero:
 
 features:
   - title: CPU 实时推理
-    details: "通过 ONNX 优化,相比 Style-Bert-VITS2,短文本快 1.5 倍,长文本快 3.3 倍,仅用 CPU 即可推理。<br>在 GPU 上还可通过 PyTorch 进一步加速。"
+    details: "通过 ONNX 优化,相比 Style-Bert-VITS2,根据文本长度快 1.3~3.2 倍,仅用 CPU 即可推理。<br>在 GPU 上还可通过 PyTorch 进一步加速。"
     link: /zh-CN/deep-dive/onnx-optimization
     linkText: 是怎么做到的
   - title: AMD64 · ARM64 全平台
     details: "x86_64 · aarch64 Linux 均可用同一条命令安装。<br>在 Raspberry Pi 等 ARM 开发板上同样可以进行 CPU 推理。"
     link: /zh-CN/quickstart/benchmark#raspberry-pi-4b-实测
     linkText: 树莓派基准测试
-  - title: 内存减少 47%
-    details: "通过 BERT Q8 量化,相比 PyTorch 减少 47% 的 RAM 占用。<br>CPU 模式约 2.0 GB RAM,GPU 模式约 1.7 GB VRAM。"
+  - title: 内存减少 82%
+    details: "相比 Style-Bert-VITS2,CPU RAM 减少 82%,GPU VRAM 减少 70%。<br>以 1 个说话人计,CPU 模式约 1.4 GB RAM,GPU 模式约 1.7 GB VRAM。"
     link: /zh-CN/deep-dive/onnx-optimization
     linkText: 是怎么做到的
   - title: 多说话人也很轻量
-    details: "BERT 由所有说话人共享的架构。<br>每新增一个说话人,RAM 仅增加约 300 MB。"
+    details: "BERT 由所有说话人共享的架构。<br>每新增一个说话人,RAM 仅增加约 330 MB。"
     link: /zh-CN/deploy/fastapi
     linkText: 多说话人服务
   - title: 句子级流式传输

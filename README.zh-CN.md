@@ -14,12 +14,12 @@
 
 ## 特点
 
-- **ONNX 优化** — CPU 实时推理（相比 PyTorch 速度提升 1.6 倍，RAM 节省 47%）
+- **ONNX 优化** — CPU 实时推理（相比原版 Style-Bert-VITS2 快 1.3~3.2 倍，RAM 节省 82%）
 - **无需 torch** — CPU 推理时无需 PyTorch 即可运行（轻量安装）
 - **简洁 API** — 链式调用一行搞定 `TTS().load(...).prepare()`
 - **数据源可插拔** — HuggingFace / S3 / 本地路径混合使用
 - **Thread-safe** — 单例部署（FastAPI 等）支持同步/异步两种方式
-- **JP-Extra 模型** — Style-Bert-VITS2 JP-Extra (v2.7.0), DeBERTa JP
+- **JP-Extra 模型** — Style-Bert-VITS2 JP-Extra, DeBERTa JP
 - **英语→片假名自动转换** — 22 万条外来语词典查找（无额外依赖）
 
 ## 安装
@@ -156,6 +156,7 @@ audio = speaker.generate(
 `astream()`（异步版本会自动在独立线程中执行）。
 
 ```python
+from contextlib import asynccontextmanager
 from enum import Enum
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import Response, StreamingResponse
@@ -167,15 +168,16 @@ class SpeakerName(str, Enum):
     F1 = "jvnv-F1-jp"
     M1 = "jvnv-M1-jp"
 
-app = FastAPI()
-
-@app.on_event("startup")
-def _load_tts() -> None:
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     tts = TTS(device="cuda")
     for name in SPEAKERS:
         tts.load(name)
     tts.prepare(warmup=True, compile=True)  # 话者 materialize + BERT compile + 预热
     app.state.tts = tts
+    yield
+
+app = FastAPI(lifespan=lifespan)
 
 def get_speaker(name: SpeakerName, request: Request) -> Speaker:
     return request.app.state.tts.speakers[name.value]
@@ -206,7 +208,7 @@ CMD ["python", "server.py"]
 ```
 
 缓存根目录默认为 `$CWD/hayakoe_cache`，可通过 `HAYAKOE_CACHE` 环境变量或
-`TTS(cache_dir=...)` 覆盖。HuggingFace / S3 / 本地数据源全部存储在同一根目录下。
+`TTS(cache_dir=...)` 覆盖。HuggingFace / S3 数据源会下载到该根目录下，本地数据源则不复制，直接读取原始路径。
 
 | 方法 | 作用 | 需要 GPU | 用途 |
 |------|------|----------|------|
@@ -246,7 +248,7 @@ tts = TTS().load("jvnv-F1-jp").prepare()
 # 仅注册读音（重音为平板型）
 tts.add_word(surface="担々麺", reading="タンタンメン")
 
-# 同时指定重音位置（在第 3 个音拍处下降）
+# 同时指定重音位置（在第 3 个音拍之后音高下降）
 tts.add_word(surface="担々麺", reading="タンタンメン", accent=3)
 ```
 
@@ -295,7 +297,7 @@ uv run poe cli
 - 代码: AGPL-3.0（原版 Style-Bert-VITS2）
 - 用户词典模块 (`user_dict`): LGPL-3.0（源自 [VOICEVOX ENGINE](https://github.com/VOICEVOX/voicevox_engine)）
 - JVNV 语音模型: CC BY-SA 4.0 ([JVNV Corpus](https://sites.google.com/site/shinnosuketakamichi/research-topics/jvnv_corpus))
-- 预训练模型 (DeBERTa): MIT
+- 预训练模型 (DeBERTa): CC BY-SA 4.0 ([ku-nlp/deberta-v2-large-japanese-char-wwm](https://huggingface.co/ku-nlp/deberta-v2-large-japanese-char-wwm))
 - 英语→片假名词典数据: GPL-3.0 ([loanwords_gairaigo](https://github.com/jamesohortle/loanwords_gairaigo))
 
 许可证全文见 [LICENSE](./LICENSE)、[LGPL_LICENSE](./LGPL_LICENSE) 和 [GPL_LICENSE](./GPL_LICENSE) 文件，发行包（wheel）的 `hayakoe-*.dist-info/licenses/` 中也附带全文。

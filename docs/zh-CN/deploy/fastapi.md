@@ -96,7 +96,9 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 在异步处理器中请务必使用 async 包装器。
 
 ::: details 内部机制 — async 包装器做了什么
-`agenerate` / `astream` 内部通过 `asyncio.to_thread` 将同步函数卸载到工作线程。流式传输按句子 yield,中间中间让出事件循环,使其他请求不会等待。
+`agenerate` 通过 `asyncio.to_thread` 将同步 `generate` 卸载到工作线程。
+
+`astream` 为每个流单独配备一个专用工作线程,按句子 yield。由于不使用共享的默认 executor,即使有很多流在等待,其他 `to_thread` 调用也不会被阻塞。
 :::
 
 ### 3. 并发自动安全
@@ -108,12 +110,12 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 想并行运行多个说话人的话,在 `build_tts_engine()` 中预先全部 `load` 即可。无需额外的池·队列实现。
 
-::: warning 流式生成器请消耗到底
-`astream` 在生成器存活期间持有 per-speaker lock。
+流式传输(`astream` 等)仅在合成一个句子期间持有锁。因此同一说话人的多个流会按句子交替进行,慢速客户端不会阻塞其他请求。
 
-如果中途退出 `async for`,其他请求可能会永远等待。请用 `try / finally` 包裹或遍历完毕。
+::: tip 在 CPU 上同时服务多个说话人时请用 `cpu_threads`
+ONNX 会话默认使用全部物理核心,因此多个说话人同时合成时,会话之间会争抢核心,反而变慢。
 
-FastAPI 的 `StreamingResponse` 在客户端连接断开时会自动关闭生成器,因此大多数情况下没有问题。
+请像 `TTS(device="cpu", cpu_threads=4)` 这样,将会话线程数降到大约 `核心数 ÷ 预期并发请求数`。在 16 核上,4 个说话人并发请求的处理量提升了约 3.5 倍。
 :::
 
 ## 流式响应
@@ -158,8 +160,8 @@ BERT 由所有说话人共享,每个说话人增加的仅是 synthesizer 部分�
 
 大致增长趋势(参考指标,因硬件·torch 版本而异):
 
-- **CPU RAM** — 每说话人 +300~400 MB
-- **GPU VRAM** — 每说话人 +250~300 MB
+- **CPU RAM** — 每说话人约 +330 MB
+- **GPU VRAM** — 每说话人约 +280 MB
 
 实测表和复现脚本在 [FAQ — 加载多个说话人时内存增加多少](/zh-CN/faq/#加载多个说话人时内存增加多少) 中整理。
 :::
@@ -169,13 +171,13 @@ BERT 由所有说话人共享,每个说话人增加的仅是 synthesizer 部分�
 
 **1. 如果正在下载模型文件**
 
-缓存中没有文件时 `prepare()` 会从 HF · S3 重新下载权重。由于是数 GB 级别,在网络慢的环境中可能需要数分钟。
+缓存中没有文件时 `prepare()` 会从 HF · S3 重新下载权重。仅 1 个说话人也在 1~2 GB 左右,因此在网络慢的环境中可能需要数分钟。
 
 → **解决方法**: 在 Docker 镜像构建时用 `pre_download()` 将权重烘焙到镜像中([Docker 镜像](/zh-CN/deploy/docker) 参考)。运行时的 `prepare()` 完全不走网络。
 
 **2. 模型已有但 prepare 本身很慢**
 
-CUDA 后端开启了 `compile=True` 时,`prepare()` 中会运行 BERT `torch.compile`。首次编译耗时约 80 秒属于正常,此后请求使用编译好的图会很快。
+CUDA 后端的 `compile=True` 只是用 `torch.compile` 包装 BERT,实际编译发生在首次推理时。首次编译耗时约 80 秒属于正常,此后请求使用编译好的图会很快。
 
 有两个选择。
 

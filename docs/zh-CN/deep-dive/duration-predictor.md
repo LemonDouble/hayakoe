@@ -69,7 +69,7 @@ HayaKoe 复用 Duration Predictor 直接预测各句子边界的自然 pause 时
 
 Duration Predictor 原本是预测"每个音素发音多少帧"的模块。
 
-如"安"5 帧、"宁"4 帧。
+如"こ"5 帧、"ん"4 帧。
 
 而 `.`、`!`、`?` 等标点也包含在音素序列中。
 

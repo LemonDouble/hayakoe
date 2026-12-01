@@ -9,7 +9,7 @@ HayaKoe 推荐的运维模式是 **将模型权重全部打包到 Docker 镜像�
 为此提供两项支持。
 
 1. **`TTS.pre_download(device=...)`** — 不初始化只填充缓存的方法。在没有 GPU 的构建环境中也能成功。
-2. **共享缓存根目录** — HF · S3 · 本地源都使用同一目录(`$HAYAKOE_CACHE`)。构建阶段填充的缓存直接被运行阶段使用。
+2. **共享缓存根目录** — HF · S3 源下载到同一目录(`$HAYAKOE_CACHE`)。构建阶段填充的缓存直接被运行阶段使用。本地源不会被复制到缓存,因此原始路径也需要放入运行时镜像。
 
 ## Dockerfile 示例 (GPU)
 
@@ -42,7 +42,7 @@ tts.pre_download(device='cuda')"
 FROM python:${PYTHON_VERSION}-slim-bookworm AS prod
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ffmpeg libsm6 libxext6 x264 gcc \
+        gcc \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /server
@@ -185,7 +185,7 @@ jobs:
 :::
 
 ::: details 上传到非 GHCR 的其他 registry
-- **Docker Hub** — `docker/login-action@v3` 的 `registry` 留空,`username` / `password` 改为自己的账户。标签格式为 `<user>/<image>:<tag>`。
+- **Docker Hub** — `docker/login-action@v4` 的 `registry` 留空,`username` / `password` 改为自己的账户。标签格式为 `<user>/<image>:<tag>`。
 - **私有 OCI registry** — 可以先用 `docker buildx build --output type=oci,dest=/tmp/image.tar` 生成 OCI archive,再用 [`skopeo`](https://github.com/containers/skopeo) 复制到最终目标。多 registry 推送·签名·复制都很灵活。
 :::
 
@@ -194,7 +194,7 @@ jobs:
 ::: details 缓存路径相关注意事项
 - 默认缓存根目录是 `$CWD/hayakoe_cache`。如果容器内的工作目录变更可能找不到缓存。
 - **务必用 `HAYAKOE_CACHE` env 或 `TTS(cache_dir=...)` 固定为绝对路径**。
-- HF · S3 · 本地源都存储在同一根目录下,只需管理一个路径。
+- HF · S3 源都存储在同一根目录下,只需管理一个路径。本地源直接读取原始路径。
 :::
 
 ::: details 多说话人镜像

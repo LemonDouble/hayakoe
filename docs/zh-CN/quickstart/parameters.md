@@ -10,7 +10,7 @@
 
 `generate()` 接受六个可调节语速·音高·韵律·变化度的关键字参数。
 
-全部可省略,不传任何参数时使用训练时的默认值进行合成。
+全部可省略,不传任何参数时使用下文所列的默认值进行合成。
 
 以下示例均使用 `tsukuyomi_chan` 说话人,朗读同一句话("今日はどんな国に辿り着くのでしょうか。新しい出会いが楽しみです。"),仅改变该参数。
 
@@ -184,3 +184,31 @@ speaker.generate(text, sdp_ratio=0.0)   # 总是相同
 大多数情况下保持默认值(`0.6`、`0.8`)最自然。
 
 如果觉得"总是在抖动",试着稍微降低该侧噪声;如果觉得"太机械化",试着稍微提高。
+
+## 风格 — `style` / `style_weight`
+
+用 `style` 选择情感风格,用 `style_weight` 决定该风格的应用强度。
+
+```python
+print(list(speaker.styles))  # 说话人支持的风格列表
+
+speaker.generate("本当に嬉しいです。", style="Happy", style_weight=0.5)
+```
+
+- `style` 默认值为 `"Neutral"`。官方说话人中,JVNV 的 4 位(`jvnv-*`)提供 7 种风格(Neutral · Happy · Sad · Angry · Fear · Surprise · Disgust),其余仅提供 Neutral 一种。
+- `style_weight` 默认值为 `1.0`。`0.0` 为说话人的平均(Neutral)风格,`1.0` 则原样应用所选风格,介于两者之间的值会将二者混合。
+
+## phoneme 时间信息 — `with_timing`
+
+如果像口型同步那样需要"哪个音素在何时发音",请传入 `with_timing=True`。仅 `generate()` 支持。
+
+```python
+audio = speaker.generate("こんにちは。", with_timing=True)
+
+for timing in audio.timings:
+    print(timing.phoneme, timing.start, timing.end)  # 秒为单位
+```
+
+- `audio.timings` 是 `PhonemeTiming(phoneme, start, duration)` 列表,直接使用合成时实际采用的时长,因此与音频完全一致。
+- `phoneme` 是 OpenJTalk 音素符号(`a`、`k`、`N` 等),`_` 是插在音素之间的 blank。如果只需要口型,只选用元音(`a i u e o`)即可。
+- 官方说话人在 CPU · GPU 后端均受支持。自行导出的 ONNX 说话人仅在导出时包含 `durations` 输出的情况下才能工作,否则会抛出 `RuntimeError`。

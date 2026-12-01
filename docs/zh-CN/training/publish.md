@@ -2,7 +2,7 @@
 
 训练完成后 `<dataset>/exports/<model_name>/` 下会集中最终模型文件。
 
-将此文件夹上传到 **HuggingFace Hub / S3 / 本地文件夹** 中的某一个,然后在其他机器上用 `TTS().load("我的名字")` 一行代码即可重新下载使用 — 这就是 `cli publish` 的作用。
+将此文件夹上传到 **HuggingFace Hub / S3 / 本地文件夹** 中的某一个,然后在其他机器上用 `TTS().load("我的名字", source="hf://me/my-voices")` 一行代码即可重新下载使用 — 这就是 `cli publish` 的作用。
 
 它将手动操作 HF CLI·S3 CLI、记忆仓库结构、上传验证等过程整合为一个交互式流程。
 
@@ -59,7 +59,7 @@ CPU + GPU (推荐)  — 同时部署到两种环境
 ## 3. 检查点与说话人名称
 
 - 检查点只有 1 个时自动选择,多个时手动选择(通常是在 [③ 质量报告](/zh-CN/training/quality-check) 中选定的)。
-- **说话人名称** 是运行时用 `TTS().load("我的名字")` 时使用的标识符。建议简洁的小写加连字符风格(例如:`tsukuyomi`)。
+- **说话人名称** 是运行时用 `TTS().load("我的名字", source=...)` 时使用的标识符。建议简洁的小写加连字符风格(例如:`tsukuyomi`)。
 
 ## 4. 选择目标位置
 
@@ -81,14 +81,18 @@ CPU + GPU (推荐)  — 同时部署到两种环境
 保存的 `.env` 示例:
 
 ```env
-HF_TOKEN=hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   # write 权限 HuggingFace 访问 token
-HAYAKOE_HF_REPO=lemondouble/hayakoe-voices       # 说话人文件上传的 HF 仓库 (org/repo 格式)
+# write 权限 HuggingFace 访问 token
+HF_TOKEN="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+# 说话人文件上传的 HF 仓库 (org/repo 格式)
+HAYAKOE_HF_REPO="lemondouble/hayakoe-voices"
 ```
 :::
 
 ### AWS S3
 
 输入桶名称(+ 可选 prefix)和 AWS 凭证(`AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`)。端点 URL 留空即可。
+
+S3 上传需要 `boto3`,但仅靠 `uv sync` 不会安装它。如果使用 S3 · S3 兼容存储,请通过 `uv sync --extra s3` 安装。
 
 ### S3 兼容存储 (R2, MinIO 等)
 
@@ -103,23 +107,28 @@ HAYAKOE_HF_REPO=lemondouble/hayakoe-voices       # 说话人文件上传的 HF �
 **AWS S3**
 
 ```env
-HAYAKOE_S3_BUCKET=my-tts-bucket                # 说话人文件上传的 S3 桶名称
-HAYAKOE_S3_PREFIX=hayakoe-voices               # 桶内路径 prefix (留空则为桶根目录)
-AWS_ACCESS_KEY_ID=<your_access_key_here>       # AWS 访问密钥 ID
-AWS_SECRET_ACCESS_KEY=<your_secret_key_here>   # AWS 密钥
-AWS_REGION=ap-northeast-2                      # S3 区域 (示例为首尔)
+# 桶名称和桶内路径 prefix (prefix 留空则为桶根目录)
+HAYAKOE_S3_BUCKET="my-tts-bucket"
+HAYAKOE_S3_PREFIX="hayakoe-voices"
+AWS_ACCESS_KEY_ID="<your_access_key_here>"
+AWS_SECRET_ACCESS_KEY="<your_secret_key_here>"
+# S3 区域 (示例为首尔)
+AWS_REGION="ap-northeast-2"
 # AWS_ENDPOINT_URL_S3 留空 (AWS S3 自动确定)
 ```
 
 **S3 兼容 (Cloudflare R2)**
 
 ```env
-HAYAKOE_S3_BUCKET=my-tts-bucket                                 # 上传的 R2 桶名称
-HAYAKOE_S3_PREFIX=hayakoe-voices                                # 桶内路径 prefix (留空则为桶根目录)
-AWS_ACCESS_KEY_ID=<your_access_key_here>                        # R2 仪表盘中颁发的 Access Key ID
-AWS_SECRET_ACCESS_KEY=<your_secret_key_here>                    # R2 Secret Access Key
-AWS_REGION=auto                                                 # R2 始终为 auto
-AWS_ENDPOINT_URL_S3=https://abc123def.r2.cloudflarestorage.com  # R2 端点 (每个账户唯一)
+HAYAKOE_S3_BUCKET="my-tts-bucket"
+HAYAKOE_S3_PREFIX="hayakoe-voices"
+# R2 仪表盘中颁发的密钥
+AWS_ACCESS_KEY_ID="<your_access_key_here>"
+AWS_SECRET_ACCESS_KEY="<your_secret_key_here>"
+# R2 始终为 auto
+AWS_REGION="auto"
+# R2 端点 (每个账户唯一)
+AWS_ENDPOINT_URL_S3="https://abc123def.r2.cloudflarestorage.com"
 ```
 :::
 
@@ -129,7 +138,8 @@ AWS_ENDPOINT_URL_S3=https://abc123def.r2.cloudflarestorage.com  # R2 端点 (每
 
 ::: details 保存的环境变量示例
 ```env
-HAYAKOE_LOCAL_PATH=/srv/hayakoe-voices   # 说话人文件复制到的本地目录路径
+# 说话人文件复制到的本地目录路径
+HAYAKOE_LOCAL_PATH="/srv/hayakoe-voices"
 ```
 :::
 
@@ -155,12 +165,12 @@ HAYAKOE_LOCAL_PATH=/srv/hayakoe-voices   # 说话人文件复制到的本地目�
             └── duration_predictor.onnx
 ```
 
-BERT 模型也会一起上传到 `pytorch/bert/` 和 `onnx/bert/` 下的共享位置。运行时使用相同的缓存规则下载说话人文件和公共 BERT。
+BERT 模型不会被上传。运行时默认从官方仓库(`hf://lemondouble/hayakoe`)下载 BERT,可通过 `TTS(bert_source=...)` 更改。
 :::
 
 ## 6. ONNX export (自动)
 
-选择 CPU 后端(`CPU (ONNX)` · `CPU + GPU`)时,在上传前会自动将 PyTorch 检查点转换为 ONNX。无需单独的 `cli export` 命令。
+选择 CPU 后端(`CPU (ONNX)` · `CPU + GPU`)时,在上传前会自动将 PyTorch 检查点转换为 ONNX。如果只想生成 ONNX 而不上传,可以使用 `uv run poe cli export <检查点.safetensors> <输出目录>`。
 
 转换结果缓存在 `<dataset>/onnx/`,同一检查点再次 publish 时会复用。想强制重新转换的话删除此文件夹后重新 publish。
 

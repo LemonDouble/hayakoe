@@ -41,7 +41,7 @@ HayaKoe 只需准备包含声音的视频文件,即可支持到训练的全流�
 - **预处理 (Preprocessing, 自动)** — 预先计算训练所需的 G2P、BERT 嵌入、风格向量。
 - **训练 (Training, 自动)** — 基于预训练数据,用我们准备的数据进行微调。
 - **质量报告 (Quality Report, 自动)** — 用训练期间保存的各检查点批量推理语音,确认哪个模型发出最好的声音。
-- **部署 (Publish, 自动)** — 从 ONNX(推理优化模型)转换到 HuggingFace / S3 / 本地模型下载全部完成。
+- **部署 (Publish, 自动)** — 从 ONNX(推理优化模型)转换到 HuggingFace / S3 / 本地上传全部完成。
 
 两个工具共享同一个 `data/` 目录,因此 GUI 制作的数据集会被 CLI 自动识别。
 
@@ -148,7 +148,7 @@ uv sync
 
 预处理 GUI 和训练 CLI 所需的库(FastAPI、Whisper、audio-separator、torchaudio 等)会一次性安装完成。
 
-### 4. 安装 GPU (CUDA) PyTorch
+### 4. 确认 GPU (CUDA) 驱动
 
 数据准备(①)·训练(②)步骤内部运行 ML 模型,因此 NVIDIA GPU 是必需的。
 
@@ -176,19 +176,30 @@ nvidia-smi
 
 输出第一行右侧的 `CUDA Version` 是您的驱动支持的 **最大 CUDA 版本**(上例中为 13.0)。
 
-选择不超过该版本的 PyTorch 构建进行安装(以下示例基于 CUDA 12.6)。
+PyTorch 已由第 3 步的 `uv sync` 安装完成。安装的是仓库 lock 文件中固定的 PyTorch 2.11(CUDA 13.0 构建),因此这里显示的 `CUDA Version` 必须 **在 13.0 以上**。如果低于该版本,请更新 NVIDIA 驱动。
 
-```bash
-uv pip install torch --index-url https://download.pytorch.org/whl/cu126
-```
-
-使用其他 CUDA 版本时,将 `cu126` 替换为适合您的版本(`cu118`、`cu121`、`cu124`、`cu128` 等)。
+::: warning 请不要用 `uv pip install torch` 安装其他 CUDA 构建
+`uv run` 每次执行时都会将环境同步到 lock 文件,因此手动安装的 PyTorch 会被还原为 lock 中的版本。
+:::
 
 安装验证:
 
 ```bash
 uv run python -c "import torch; print(torch.cuda.is_available())"
 # 输出 True 即可
+```
+
+### 5. 构建预处理 GUI 前端
+
+预处理 GUI 的界面(React)的构建产物不包含在仓库中。如果不构建,访问 `http://localhost:8000` 时会出现 404。
+
+需要 [Node.js](https://nodejs.org/) 和 [pnpm](https://pnpm.io/installation)。
+
+```bash
+cd dev-tools/preprocess/frontend
+pnpm install
+pnpm build   # 产物生成在 dev-tools/preprocess/static/ 下
+cd -
 ```
 
 完成后按照下方 [各步骤详情](#各步骤详情) 的顺序操作。

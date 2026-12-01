@@ -3,7 +3,7 @@
 GPU 路径中有两个主要优化点。
 
 - **消除原版 SBV2 不必要的 CPU 转换**,将 BERT 输出保持为 GPU 张量
-- **将多句打包为批次仅调用 1 次 BERT**,减少 kernel launch overhead(每次向 GPU 请求运算时产生的固定成本)
+- **将多句打包为批次,减少 BERT 和 Synthesizer 的调用次数**,从而减少 kernel launch overhead(每次向 GPU 请求运算时产生的固定成本)
 
 ## 为什么是问题
 
@@ -11,7 +11,7 @@ GPU 路径中有两个主要优化点。
 
 BERT 也只调用 1 次,不需要批量化。
 
-HayaKoe 为了 prosody(韵律)稳定性引入了 **按标点句子分割**,由此产生了 BERT 按句子数重复调用的新问题。
+HayaKoe 为了 prosody(韵律)稳定性引入了 **按标点句子分割**,由此产生了 BERT 和 Synthesizer 按句子数重复调用的新问题。
 
 ### BERT 输出的不必要 CPU 转换
 
@@ -28,9 +28,9 @@ BERT 在 GPU 上 forward 后,对输出张量调用 `.cpu()` **每次都转到 CP
 
 结果每个句子都产生 **GPU → CPU → GPU 往返**,这个不必要的往返本身就成为瓶颈。
 
-### 逐句单独调用 BERT
+### 逐句单独调用
 
-多句分割后对每个句子单独调用 BERT 时,GPU kernel launch 按句子数重复。
+多句分割后对每个句子单独调用 BERT 和 Synthesizer 时,GPU kernel launch 按句子数重复。
 
 kernel launch 是每次向 GPU 请求运算时产生的固定成本。
 
@@ -47,10 +47,12 @@ kernel launch 是每次向 GPU 请求运算时产生的固定成本。
 res = torch.cat(res["hidden_states"][-3:-2], -1)[0].cpu()    # GPU → CPU
 
 # HayaKoe
-res = torch.cat(res["hidden_states"][-3:-2], -1)[0].float()  # 保持 GPU
+res = model(**inputs).last_hidden_state[0].float()           # 保持 GPU
 ```
 
 BERT 模型本身也在 `prepare()` 时加载到 GPU,直到推理结束保持不变。
+
+原版加载全部 24 层和 MLM head 后,只使用第 22 层的输出(`hidden_states[-3]`)。HayaKoe 从一开始就只加载到第 22 层,通过 `last_hidden_state` 得到相同的值,因此省去了多余的 2 层和 MLM head 所占的 VRAM(约 100 MB)和运算。
 
 BERT 模型作为 **全局单例** 管理,加载多个说话人时 BERT 也只加载一次,所有说话人共享。
 
@@ -63,6 +65,17 @@ HayaKoe 使用的 BERT (DeBERTa) 是 HuggingFace Transformer 模型,天然支持
 将多个句子一起送入 tokenizer 制作 padding 后的批次输入,BERT **仅 forward 1 次**。
 
 ONNX 路径中也实现了相同的批量逻辑。
+
+### 多句 Synthesizer 批量化
+
+GPU 路径中 Synthesizer 也会 **每次最多 4 句 padding 后一次性** 合成。
+
+- 从批量结果中按每个句子的有效帧数截取使用,因此 padding 不会混入音频。
+- 句子间的 pause 和 phoneme 时间信息按与逐句合成相同的方式计算。
+- 批量 VRAM 与句子数 × 最长句子长度成正比,因此设置了句子数上限,使长文本时 VRAM 也不会无限增长。
+- padding 后的矩阵乘法的 TF32 舍入与逐句合成略有不同,即使输入相同,部分句子长度也可能相差 ±1 帧(约 12 ms)。
+
+CPU (ONNX) 路径出于与下文 BERT 实验相同的原因,保持逐句合成。
 
 ## 改善效果
 
@@ -92,9 +105,30 @@ kernel launch overhead 合并为 1 次的效果,带来 +23% ~ +43% 的速度提�
 
 顺序和批量间差异 **在 1.3 MB 以内**,实质上相同。
 
+### GPU Synthesizer 批量速度
+
+使用 `docs/benchmarks/compare/run.py` 对比了 Synthesizer 批量化前后(RTX 3080,5 次中位数)。
+
+| 文本 | 句子数 | 逐句合成 | 批量合成 | 速度提升 |
+|---|---|---|---|---|
+| 中等(约 8 秒) | 2 | 0.443 s | 0.292 s | **1.52x** |
+| 长(约 15 秒) | 3 | 0.523 s | 0.359 s | **1.46x** |
+| 超长(约 43 秒) | 9 | 1.421 s | 0.835 s | **1.70x** |
+
+综合考虑速度和 VRAM,将批量大小定为 4(以 9 句文本为准)。
+
+| 批量大小 | 合成时间 | VRAM peak |
+|---|---|---|
+| 1(逐句) | 1,381 ms | 1,679 MB |
+| 2 | 952 ms | 1,810 MB |
+| 4 | 746 ms | 2,163 MB |
+| 8 | 682 ms | 2,823 MB |
+
+从 4 增加到 8 约快 9%,但 VRAM 多占用 660 MB。
+
 ### CPU 上无效果
 
-在 CPU (ONNX) 上重复同一实验,批量化效果几乎不出现。
+在 CPU (ONNX) 上重复 BERT 批量实验,批量化效果几乎不出现。
 
 | 句子数 | 顺序 | 批量 | 速度差异 |
 |---|---|---|---|
