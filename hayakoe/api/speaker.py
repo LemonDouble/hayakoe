@@ -269,19 +269,33 @@ class Speaker:
             )
             audio.save("output.wav")
         """
-        _validate_lang(lang)
-        if with_timing:
-            self._ensure_timing_supported()
-        params = _SynthesisParams(
+        params = self._validated_params(
             lang=lang, style=style, speaker_id=speaker_id,
             speed=speed, sdp_ratio=sdp_ratio, noise=noise, noise_w=noise_w,
             pitch_scale=pitch_scale, intonation_scale=intonation_scale,
             style_weight=style_weight,
         )
+        if with_timing:
+            self._ensure_timing_supported()
         with self._gen_lock:
             return self._generate_locked(
                 text, params, batch_bert=batch_bert, with_timing=with_timing,
             )
+
+    def _validated_params(self, **kwargs) -> _SynthesisParams:
+        """합성 파라미터를 묶고, 합성을 시작하기 전에 잘못된 값을 거부한다."""
+        params = _SynthesisParams(**kwargs)
+        _validate_lang(params.lang)
+        if params.style not in self._style2id:
+            available = list(self._style2id.keys())
+            raise ValueError(f"Style '{params.style}' not found. Available: {available}")
+        # 범위 밖 id 는 CUDA 에서 device-side assert 로 GPU 컨텍스트를 망가뜨린다.
+        n_speakers = self._hps.data.n_speakers
+        if not 0 <= params.speaker_id < n_speakers:
+            raise ValueError(
+                f"speaker_id 는 0 이상 {n_speakers} 미만이어야 합니다: {params.speaker_id}"
+            )
+        return params
 
     def _ensure_timing_supported(self) -> None:
         """``with_timing`` 요청을 처리할 수 있는지 확인하고, 아니면 이유를 알린다."""
@@ -409,17 +423,19 @@ class Speaker:
 
         **Thread safety** — 문장 하나를 합성하는 동안만 per-speaker lock 을
         잡는다. 청크를 소비하는 쪽이 느려도 같은 화자의 다른 요청을 막지 않는다.
+
+        잘못된 인자는 첫 청크를 꺼낼 때가 아니라 호출 즉시 ``ValueError`` 를 던진다.
+        그래야 서버가 응답 헤더를 보내기 전에 오류를 돌려줄 수 있다.
         """
-        _validate_lang(lang)
-        params = _SynthesisParams(
+        params = self._validated_params(
             lang=lang, style=style, speaker_id=speaker_id,
             speed=speed, sdp_ratio=sdp_ratio, noise=noise, noise_w=noise_w,
             pitch_scale=pitch_scale, intonation_scale=intonation_scale,
             style_weight=style_weight,
         )
-        yield from self._stream_sentences(text, params)
+        return self._stream_sentences(text, params)
 
-    async def astream(
+    def astream(
         self,
         text: str,
         **kwargs,
@@ -427,28 +443,13 @@ class Speaker:
         """비동기 스트리밍 — 전용 단일 워커 스레드에서 :meth:`stream` 의 각 chunk 를 받아온다.
 
         FastAPI ``StreamingResponse`` 와 조합해 바로 스트리밍할 수 있다.
+        잘못된 인자는 :meth:`stream` 처럼 호출 즉시 ``ValueError`` 를 던진다.
 
         스트림 하나가 워커 스레드 하나를 수명 내내 전용한다. 대기 중인 스트림이
         asyncio 공유 기본 executor 를 점유해 앱 전체 ``to_thread`` 를 막지 않게 하기
         위해서다.
         """
-        gen = self.stream(text, **kwargs)
-        loop = asyncio.get_running_loop()
-        executor = ThreadPoolExecutor(max_workers=1)
-        _SENTINEL = object()
-        try:
-            while True:
-                chunk = await loop.run_in_executor(executor, next, gen, _SENTINEL)
-                if chunk is _SENTINEL:
-                    return
-                yield chunk
-        finally:
-            # close 를 같은 워커 스레드에 제출한다. 단일 워커가 next() 와
-            # close() 를 자연 직렬화하므로, 합성 중 취소되어도 실행 중인
-            # 제너레이터를 닫으려다 나는 ValueError: generator already
-            # executing 이 발생할 수 없다.
-            executor.submit(gen.close)
-            executor.shutdown(wait=False)
+        return _iterate_in_worker(self.stream(text, **kwargs))
 
     def stream_wav(
         self,
@@ -469,11 +470,16 @@ class Speaker:
 
         **Thread safety** — :meth:`stream` 과 동일하다.
         """
+        return self._wav_chunks(self.stream(text, **kwargs))
+
+    def _wav_chunks(
+        self, chunks: Generator[AudioResult, None, None],
+    ) -> Generator[bytes, None, None]:
         yield streaming_wav_header(self.sampling_rate)
-        for chunk in self.stream(text, **kwargs):
+        for chunk in chunks:
             yield chunk.pcm_bytes()
 
-    async def astream_wav(
+    def astream_wav(
         self,
         text: str,
         **kwargs,
@@ -486,9 +492,7 @@ class Speaker:
                 speaker.astream_wav(text), media_type="audio/wav"
             )
         """
-        yield streaming_wav_header(self.sampling_rate)
-        async for chunk in self.astream(text, **kwargs):
-            yield chunk.pcm_bytes()
+        return _iterate_in_worker(self.stream_wav(text, **kwargs))
 
     def _stream_sentences(
         self,
@@ -933,6 +937,26 @@ class Speaker:
 
     def __repr__(self) -> str:
         return f"Speaker('{self.name}', backend='{self._backend}', styles={list(self._style2id.keys())})"
+
+
+async def _iterate_in_worker(gen: Generator) -> AsyncGenerator:
+    """동기 제너레이터를 전용 단일 워커 스레드에서 한 항목씩 꺼내 온다."""
+    loop = asyncio.get_running_loop()
+    executor = ThreadPoolExecutor(max_workers=1)
+    sentinel = object()
+    try:
+        while True:
+            item = await loop.run_in_executor(executor, next, gen, sentinel)
+            if item is sentinel:
+                return
+            yield item
+    finally:
+        # close 를 같은 워커 스레드에 제출한다. 단일 워커가 next() 와
+        # close() 를 자연 직렬화하므로, 합성 중 취소되어도 실행 중인
+        # 제너레이터를 닫으려다 나는 ValueError: generator already
+        # executing 이 발생할 수 없다.
+        executor.submit(gen.close)
+        executor.shutdown(wait=False)
 
 
 def _split_sentences(text: str) -> list[str]:
