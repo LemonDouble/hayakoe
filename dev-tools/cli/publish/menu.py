@@ -59,8 +59,8 @@ class PublishSource:
             가 반드시 포함돼 있어야 런타임에서 style 로딩이 정확해짐.
         style_vectors_path: ``style_vectors.npy`` 절대 경로.
         checkpoints: 선택 가능한 ``.safetensors`` 목록 (학습 순서).
-        existing_onnx_dir: 이미 ``synthesizer.onnx`` 가 있는 디렉토리
-            (있으면 재사용). ``None`` 이면 export 필요.
+        existing_onnx_dir: 이미 ``synthesizer.onnx`` 가 있는 디렉토리. 고른
+            체크포인트로 만든 것일 때만 재사용한다 (:func:`_reusable_onnx_dir`).
         onnx_export_dir: export 가 필요한 경우 내보낼 디렉토리. dataset
             소스는 ``<ds.path>/onnx`` 로 캐시하고, 폴더 소스는 ``None`` —
             실제 export 시점에 tempdir 을 만들어 사용자 폴더를 오염시키지
@@ -316,10 +316,25 @@ def _select_checkpoint(src: PublishSource) -> Optional[Path]:
 # ──────────────────────────── ONNX export (내부) ────────────────────────────
 
 
+# ONNX 를 어느 체크포인트로 내보냈는지 기록해, 다른 체크포인트를 고르면 다시 내보낸다.
+_ONNX_SOURCE_MARKER = "source_checkpoint.txt"
+
+
+def _reusable_onnx_dir(src: PublishSource, ckpt: Path) -> Optional[Path]:
+    onnx_dir = src.existing_onnx_dir
+    if onnx_dir is None:
+        return None
+    marker = onnx_dir / _ONNX_SOURCE_MARKER
+    if marker.exists():
+        return onnx_dir if marker.read_text(encoding="utf-8").strip() == ckpt.name else None
+    # 출처 기록이 없는 ONNX 는 체크포인트가 하나뿐일 때만 그 체크포인트의 것으로 본다.
+    return onnx_dir if len(src.checkpoints) == 1 else None
+
+
 def _ensure_onnx_exports(src: PublishSource, ckpt: Path) -> tuple[Path, Optional[Path]]:
     """해당 체크포인트로 synthesizer.onnx + duration_predictor.onnx 를 보장.
 
-    ``src.existing_onnx_dir`` 가 있으면 재사용, 없으면 ``src.onnx_export_dir``
+    같은 체크포인트로 만든 ONNX 가 있으면 재사용, 없으면 ``src.onnx_export_dir``
     (폴더 소스는 ``None`` 이라 이 시점에 tempdir 생성) 에 내보낸다.
 
     Returns:
@@ -329,9 +344,10 @@ def _ensure_onnx_exports(src: PublishSource, ckpt: Path) -> tuple[Path, Optional
     """
     from cli.export.exporter import export_duration_predictor, export_synthesizer
 
-    if src.existing_onnx_dir is not None:
-        console.print(t("publish.onnx.reuse", path=src.existing_onnx_dir))
-        return src.existing_onnx_dir, None
+    reusable = _reusable_onnx_dir(src, ckpt)
+    if reusable is not None:
+        console.print(t("publish.onnx.reuse", path=reusable))
+        return reusable, None
 
     temp_dir: Optional[Path] = None
     target = src.onnx_export_dir
@@ -340,8 +356,11 @@ def _ensure_onnx_exports(src: PublishSource, ckpt: Path) -> tuple[Path, Optional
         target = temp_dir
     console.print(t("publish.onnx.export_start", path=target))
     try:
+        # 덮어쓰는 도중 실패해도 이전 체크포인트 기록이 남아 재사용되지 않도록 먼저 지운다.
+        (target / _ONNX_SOURCE_MARKER).unlink(missing_ok=True)
         export_synthesizer(src.config_path, ckpt, target)
         export_duration_predictor(src.config_path, ckpt, target)
+        (target / _ONNX_SOURCE_MARKER).write_text(ckpt.name, encoding="utf-8")
     except BaseException:
         # export 실패 시 부분 아티팩트가 남은 tempdir 를 정리 (캐시 디렉토리는 보존)
         if temp_dir is not None:
