@@ -642,16 +642,15 @@ def _verify_one(
     from hayakoe import TTS
     from hayakoe.constants import default_cache_dir
 
-    # BERT 같은 공용 리소스가 매 검증마다 재다운로드되지 않도록 persistent
-    # 캐시를 쓴다. HF snapshot_download 가 커밋 해시 기반이라 방금 올린
-    # 화자 파일은 어차피 새로 받아옴.
     label = "CPU (ONNX)" if device == "cpu" else "GPU (PyTorch)"
+    # 공용 캐시에는 같은 화자의 이전 버전이 남아 있을 수 있다 (HF 는 캐시된 스냅샷,
+    # S3 는 동기화 마커를 그대로 쓴다). 화자만 빈 임시 캐시에서 새로 받고,
+    # BERT 는 매번 다시 받지 않도록 공용 캐시를 쓴다.
+    speaker_cache = Path(tempfile.mkdtemp(prefix="hayakoe-verify-"))
     try:
-        tts = (
-            TTS(device=device, cache_dir=default_cache_dir(), hf_token=token)
-            .load(target_name, source=destination_uri)
-            .prepare()
-        )
+        tts = TTS(device=device, cache_dir=default_cache_dir(), hf_token=token)
+        tts._specs[target_name] = parse_source(destination_uri, speaker_cache, token=token)
+        tts.prepare()
         speaker = tts.speakers[target_name]
         audio = speaker.generate(_VERIFY_TEXT)
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -662,6 +661,7 @@ def _verify_one(
     except Exception as e:
         console.print(t("publish.verify.failed", label=label, error_type=type(e).__name__, error=e))
     finally:
+        shutil.rmtree(speaker_cache, ignore_errors=True)
         _reset_gpu_state_if_needed(device)
 
 
