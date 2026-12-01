@@ -130,7 +130,6 @@ class Speaker:
 
         self.styles = StyleAccessor(self._style2id)
 
-        # pytorch 백엔드는 지연 로드, onnx 는 아래에서 즉시 초기화
         self._net_g: Optional[SynthesizerTrnJPExtra] = None
         self._synth_session = None
         self._dp_session = None
@@ -138,6 +137,8 @@ class Speaker:
         if backend == "onnx":
             self._init_onnx_synth()
             self._init_onnx_duration_predictor()
+        else:
+            self._net_g = self._load_pytorch_model()
 
         logger.info(
             f"Speaker '{name}' loaded ({backend}, "
@@ -171,11 +172,7 @@ class Speaker:
 
         self._dp_session = create_cpu_session(onnx_path, self._cpu_threads)
 
-    def _ensure_pytorch_model(self) -> SynthesizerTrnJPExtra:
-        """PyTorch 모델을 지연 로드한다."""
-        if self._net_g is not None:
-            return self._net_g
-
+    def _load_pytorch_model(self) -> SynthesizerTrnJPExtra:
         from hayakoe.models.infer import get_net_g
 
         safetensors_files = sorted(
@@ -186,13 +183,12 @@ class Speaker:
         if not safetensors_files:
             raise FileNotFoundError(f"No .safetensors in {self._model_dir}")
 
-        self._net_g = get_net_g(
+        return get_net_g(
             model_path=str(safetensors_files[0]),
             version=self._hps.version,
             device=self._device,
             hps=self._hps,
         )
-        return self._net_g
 
     def _get_style_vector(self, style: str, weight: float) -> NDArray:
         style_id = self._style2id.get(style)
@@ -661,7 +657,7 @@ class Speaker:
         """pre-computed BERT 특징으로 PyTorch 합성. ``(audio, durations)`` 를 반환한다."""
         import torch
 
-        net_g = self._ensure_pytorch_model()
+        net_g = self._net_g
         device = self._device
 
         with torch.no_grad():
@@ -787,7 +783,7 @@ class Speaker:
 
         from hayakoe.models.infer import infer
 
-        net_g = self._ensure_pytorch_model()
+        net_g = self._net_g
         with torch.no_grad():
             return infer(
                 text=text,
@@ -825,7 +821,7 @@ class Speaker:
             return predict_boundary_pauses(
                 text=text, style_vec=sv, length_scale=speed,
                 sid=speaker_id, num_sentences=len(sentences),
-                hps=self._hps, net_g=self._ensure_pytorch_model(),
+                hps=self._hps, net_g=self._net_g,
                 device=self._device,
                 sdp_ratio=sdp_ratio, noise_scale_w=noise_w,
             )
