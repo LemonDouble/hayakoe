@@ -139,10 +139,19 @@ class TTS:
                 ``hf://your/repo`` / ``s3://bucket/prefix`` / ``file:///path``
                 / 로컬 절대경로 중 하나를 넘긴다. 실제 파일은 소스 루트 아래
                 ``{onnx|pytorch}/speakers/{speaker_name}/`` 에서 찾는다.
+
+        Raises:
+            ValueError: 이미 준비된 화자 이름을 다른 소스로 등록하려 할 때.
+                준비된 화자는 교체되지 않는다.
         """
         uri = source or DEFAULT_SPEAKER_SOURCE
         parsed = parse_source(uri, self._cache_dir, token=self._hf_token)
         with self._lock:
+            if speaker_name in self._speakers and self._specs[speaker_name] != parsed:
+                raise ValueError(
+                    f"'{speaker_name}' 은 이미 다른 소스로 준비된 화자입니다. "
+                    "다른 이름을 쓰거나 새 TTS 를 만드세요."
+                )
             self._specs[speaker_name] = parsed
         return self
 
