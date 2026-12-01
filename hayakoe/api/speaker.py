@@ -327,12 +327,7 @@ class Speaker:
             )
 
         sr = self._hps.data.sampling_rate
-        bp = None
-        if len(sentences) > 1:
-            bp = self._predict_pauses(
-                sentences, params.style, params.style_weight,
-                params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
-            )
+        bp = self._predict_pauses(sentences, params)
         sentence_outputs = self._synthesize_sentences(sentences, params)
 
         parts: list[NDArray] = []
@@ -492,10 +487,7 @@ class Speaker:
             with self._gen_lock:
                 if i == 1:
                     # pause 는 두 번째 청크부터 쓰이므로, 첫 청크 지연을 줄이려고 그 뒤에 예측한다.
-                    bp = self._predict_pauses(
-                        sentences, params.style, params.style_weight,
-                        params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
-                    )
+                    bp = self._predict_pauses(sentences, params)
                 [(audio, _)] = self._synthesize_sentences([sentence], params)
             trailing = _measure_trailing_silence(audio, sr)
             max_peak = max(max_peak, float(np.abs(audio).max()))
@@ -747,8 +739,7 @@ class Speaker:
     # ── 문장 경계 무음 예측 ──
 
     def _predict_pauses(
-        self, sentences: list[str], style: str, style_weight: float,
-        speaker_id: int, speed: float, sdp_ratio: float, noise_w: float,
+        self, sentences: list[str], params: _SynthesisParams,
     ) -> Optional[list[float]]:
         """Duration predictor로 문장 경계 pause를 예측한다.
 
@@ -759,28 +750,25 @@ class Speaker:
         if len(sentences) <= 1:
             return None
 
-        sv = self._get_style_vector(style, style_weight)
+        style_vec = self._get_style_vector(params.style, params.style_weight)
 
         if self._backend == "pytorch":
             from hayakoe.models.infer import predict_boundary_pauses
 
             return predict_boundary_pauses(
-                sentences=sentences, style_vec=sv, length_scale=speed,
-                sid=speaker_id, hps=self._hps, net_g=self._net_g,
+                sentences=sentences, style_vec=style_vec, length_scale=params.speed,
+                sid=params.speaker_id, hps=self._hps, net_g=self._net_g,
                 device=self._device,
-                sdp_ratio=sdp_ratio, noise_scale_w=noise_w,
+                sdp_ratio=params.sdp_ratio, noise_scale_w=params.noise_w,
             )
 
         if self._backend == "onnx" and self._dp_session is not None:
-            return self._predict_pauses_onnx(
-                sentences, sv, speed, speaker_id, sdp_ratio, noise_w,
-            )
+            return self._predict_pauses_onnx(sentences, style_vec, params)
 
         return None
 
     def _predict_pauses_onnx(
-        self, sentences: list[str], style_vec: NDArray, length_scale: float,
-        sid: int, sdp_ratio: float, noise_scale_w: float,
+        self, sentences: list[str], style_vec: NDArray, params: _SynthesisParams,
     ) -> Optional[list[float]]:
         """ONNX duration predictor로 문장 경계 pause를 예측한다."""
         # torch-free 모듈에서 가져온다. infer.py 는 top-level 에서 torch 를
@@ -803,14 +791,14 @@ class Speaker:
         lang = np.array(lang_ids, dtype=np.int64)[np.newaxis, :]
         b = bert[np.newaxis, :, :].astype(np.float32)
         s = style_vec[np.newaxis, :].astype(np.float32)
-        sid_arr = np.array([sid], dtype=np.int64)
+        sid_arr = np.array([params.speaker_id], dtype=np.int64)
 
         durations = self._dp_session.run(None, run_options=SHRINK_ARENA, input_feed={
             "x": x, "x_lengths": x_len, "sid": sid_arr,
             "tone": t, "language": lang, "bert": b, "style_vec": s,
-            "length_scale": np.array([length_scale], dtype=np.float32),
-            "noise_scale_w": np.array([noise_scale_w], dtype=np.float32),
-            "sdp_ratio": np.array([sdp_ratio], dtype=np.float32),
+            "length_scale": np.array([params.speed], dtype=np.float32),
+            "noise_scale_w": np.array([params.noise_w], dtype=np.float32),
+            "sdp_ratio": np.array([params.sdp_ratio], dtype=np.float32),
         })[0][0]  # [phone_len]
 
         return durations_to_boundary_pauses(
@@ -885,34 +873,6 @@ def _measure_trailing_silence(audio: NDArray, sr: int) -> float:
     return (len(audio) - pos) / sr
 
 
-def _pause_target(
-    boundary_pauses: Optional[list[float]], boundary_idx: int,
-) -> float:
-    """예측된 문장 경계 pause 목록에서 해당 경계의 목표 무음 길이를 조회한다.
-
-    예측값이 없거나 (``duration_predictor.onnx`` 가 없는 ONNX 화자) 범위 밖이면
-    최소 pause를 반환한다.
-    """
-    if boundary_pauses and 0 <= boundary_idx < len(boundary_pauses):
-        return boundary_pauses[boundary_idx]
-    return _MIN_PAUSE_SEC
-
-
-def _make_pause_gap(
-    trailing_sec: float, sr: int, dtype: type, target_sec: float = _MIN_PAUSE_SEC,
-) -> NDArray:
-    """트레일링 무음을 고려해 추가 무음 샘플을 생성한다.
-
-    ``target_sec`` 이 주어지면 해당 목표까지 부족분만 보충한다.
-    모델이 이미 충분한 무음을 생성했으면 빈 배열을 반환한다.
-    """
-    target = max(target_sec, _MIN_PAUSE_SEC)
-    if trailing_sec >= target:
-        return np.array([], dtype=dtype)
-    extra = target - trailing_sec
-    return np.zeros(int(sr * extra), dtype=dtype)
-
-
 def _boundary_gap(
     trailing_sec: float,
     sr: int,
@@ -920,7 +880,12 @@ def _boundary_gap(
     boundary_pauses: Optional[list[float]],
     boundary_idx: int,
 ) -> NDArray:
-    """문장 경계에 삽입할 무음 gap 을 만든다 (예측 pause 조회 + 부족분 보충)."""
-    return _make_pause_gap(
-        trailing_sec, sr, dtype, _pause_target(boundary_pauses, boundary_idx),
-    )
+    """문장 경계에 넣을 무음. 앞 문장 끝에 이미 있는 무음을 빼고 목표 길이까지만 채운다.
+
+    예측 pause 가 없으면 (``duration_predictor.onnx`` 가 없는 ONNX 화자) 최소 pause 를 쓴다.
+    """
+    target = _MIN_PAUSE_SEC
+    if boundary_pauses and boundary_idx < len(boundary_pauses):
+        target = max(boundary_pauses[boundary_idx], _MIN_PAUSE_SEC)
+    extra = max(0.0, target - trailing_sec)
+    return np.zeros(int(sr * extra), dtype=dtype)
