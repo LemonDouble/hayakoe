@@ -26,19 +26,19 @@ HayaKoe가 원본 SBV2 대비 확보한 실측 개선은 다음과 같습니다 
 ## 목차
 
 ### 큰 그림
-- [아키텍처 한눈에](./architecture) — TTS 엔진의 전체 구성
+- [아키텍처 한눈에](./architecture): TTS 엔진의 전체 구성
 
 ### CPU 추론의 실시간화
-- [ONNX 최적화 / 양자화](./onnx-optimization) — Q8 BERT + FP32 Synthesizer, arm64 지원
-- [문장 경계 pause — Duration Predictor](./duration-predictor) — 다문장 합성 시 자연스러운 쉼 복원
+- [ONNX 최적화 / 양자화](./onnx-optimization): Q8 BERT + FP32 Synthesizer, arm64 지원
+- [문장 경계 pause — Duration Predictor](./duration-predictor): 다문장 합성 시 자연스러운 쉼 복원
 
 ### GPU 추론의 추가 최적화
-- [BERT GPU 유지 & 배치 추론](./bert-gpu) — PCIe 왕복 제거와 다문장 배치화
+- [BERT GPU 유지 & 배치 추론](./bert-gpu): PCIe 왕복 제거와 다문장 배치화
 
 ### 운영 편의
-- [Source 추상화 (HF · S3 · 로컬)](./source-abstraction) — 화자 공급처를 URI로 통합
-- [OpenJTalk 사전 번들링](./openjtalk-dict) — 첫 import 지연과 네트워크 의존 제거
-- [arm64 지원](./arm64) — Raspberry Pi 4B 실측
+- [Source 추상화 (HF · S3 · 로컬)](./source-abstraction): 화자 공급처를 URI로 통합
+- [OpenJTalk 사전 번들링](./openjtalk-dict): 첫 import 지연과 네트워크 의존 제거
+- [arm64 지원](./arm64): Raspberry Pi 4B 실측
 
 ### 기타
 - [이슈 제보 & 라이선스](./contributing)

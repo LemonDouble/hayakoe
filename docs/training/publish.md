@@ -15,7 +15,7 @@ uv run poe cli
 메인 메뉴에서 **화자 배포**를 선택하면 아래 순서대로 묻습니다.
 
 1. 배포할 데이터셋 (또는 외부 폴더)
-2. 백엔드 — CPU / GPU / CPU + GPU
+2. 백엔드: CPU / GPU / CPU + GPU
 3. 체크포인트
 4. 화자 이름
 5. 목적지 + 자격 증명
@@ -28,8 +28,8 @@ uv run poe cli
 
 두 종류의 대상이 보입니다.
 
-- **학습 dataset** — `data/dataset/<name>/exports/<model>/`에 최종 파일이 있는 데이터셋이 자동으로 리스트업됩니다.
-- **📁 다른 폴더에서 직접 선택** — 학습은 다른 곳에서 했고 HayaKoe 형식 폴더만 가지고 있을 때, 경로를 직접 입력합니다.
+- **학습 dataset**: `data/dataset/<name>/exports/<model>/`에 최종 파일이 있는 데이터셋이 자동으로 리스트업됩니다.
+- **📁 다른 폴더에서 직접 선택**: 학습은 다른 곳에서 했고 HayaKoe 형식 폴더만 가지고 있을 때, 경로를 직접 입력합니다.
 
 ::: details 외부 폴더로 가져갈 때 필요한 파일
 ```
@@ -98,8 +98,8 @@ S3 업로드에는 `boto3`가 필요한데, `uv sync`만으로는 설치되지 �
 
 Cloudflare R2, MinIO, Wasabi 같은 S3-호환 스토리지를 쓸 때는 **엔드포인트 URL을 함께 입력**합니다.
 
-- Cloudflare R2 — `https://<account>.r2.cloudflarestorage.com`
-- MinIO — `http://<host>:9000`
+- Cloudflare R2: `https://<account>.r2.cloudflarestorage.com`
+- MinIO: `http://<host>:9000`
 
 버킷·자격 증명 입력은 AWS S3와 동일합니다.
 
@@ -197,7 +197,7 @@ CPU 백엔드(`CPU (ONNX)` · `CPU + GPU`)를 고르면, 업로드 직전에 PyT
 
 ONNX는 내부적으로 Protobuf로 직렬화되는데, Protobuf에는 **단일 메시지 2 GB 제한**이 있습니다. Synthesizer의 가중치가 이 임계치를 넘으면, 그래프 구조만 `.onnx`에 두고 **대형 텐서는 옆의 `.data` 파일로 외부화**합니다.
 
-- 두 파일은 **항상 같은 폴더에 함께 있어야**합니다 (분리 이동 금지)
+- 두 파일은 **항상 같은 폴더에 함께 있어야** 합니다 (분리 이동 금지)
 - 모델 크기에 따라 `.data`가 아예 안 생기는 경우도 있습니다
 - 런타임은 `.onnx`만 지정해 로드해도 같은 폴더의 `.data`를 자동으로 함께 읽습니다
 
@@ -223,7 +223,9 @@ ONNX export는 "실제로 모델을 한 번 통과시키면서 연산 그래프�
 
 ## 7. 덮어쓰기 확인
 
-목적지에 이미 같은 이름의 `speakers/<speaker-name>/`가 있으면 **덮어쓸지 먼저 물어봅니다**. 승인하면 해당 화자 디렉토리만 깨끗하게 지우고 새로 올립니다 — 같은 레포에 있는 다른 화자는 건드리지 않습니다.
+목적지에 이미 같은 이름의 `speakers/<speaker-name>/`가 있으면 **덮어쓸지 먼저 물어봅니다**. 승인하면 해당 화자 디렉토리만 깨끗하게 지우고 새로 올립니다.
+
+같은 레포에 있는 다른 화자는 건드리지 않습니다.
 
 README도 같은 원칙입니다. 레포 루트에 README가 없으면 4개 국어(ko/en/ja/zh) 템플릿을 자동 생성해 같이 올리고, 이미 있으면 diff를 보여준 뒤 덮어쓸지 물어봅니다.
 
@@ -268,7 +270,9 @@ tts = TTS(device="cpu").load("tsukuyomi", source="file:///srv/voices").prepare()
 audio = tts.speakers["tsukuyomi"].generate("こんにちは。")
 ```
 
-`device`만 바꾸면 같은 코드가 자동으로 CPU(ONNX) / GPU(PyTorch) 백엔드를 탑니다 — publish 단계에서 `CPU + GPU`를 골랐기 때문에 양쪽 파일이 레포에 모두 있어서 가능한 일입니다.
+`device`만 바꾸면 같은 코드가 자동으로 CPU(ONNX) / GPU(PyTorch) 백엔드를 탑니다.
+
+publish 단계에서 `CPU + GPU`를 골라 양쪽 파일이 레포에 모두 있기 때문에 가능한 일입니다.
 
 단, 런타임 쪽에도 해당 백엔드용 의존성이 깔려 있어야 합니다. `device="cuda"`를 쓰려면 실제 돌리는 머신에 **PyTorch CUDA 빌드**가 설치되어 있어야 하고, `device="cpu"`는 기본 설치만으로 충분합니다. 자세한 건 [설치 — CPU vs GPU](/quickstart/install)를 참고하세요.
 

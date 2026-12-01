@@ -260,9 +260,9 @@ HayaKoe TTS 모델의 학습부터 배포까지를 안내합니다.
 :::
 
 ::: details 내부 동작 — 학습 시작 시 일어나는 일
-1. **사전학습 모델 자동 다운로드** — `hf://lemondouble/hayakoe/pretrained/<name>`에서 `G_0.safetensors`, `D_0.safetensors`, `WD_0.safetensors`를 캐시에 받습니다. 이미 `G_*.pth` 체크포인트가 있으면 "재개 모드"로 판단해 스킵합니다.
-2. **학습 프로세스 기동** — `torch.distributed.run` 서브프로세스로 `train_ms_jp_extra.py` (SBV2 원본 포팅)를 띄웁니다. `nproc_per_node` 값이 그대로 넘어갑니다.
-3. **TensorBoard 자동 실행** — 학습 디렉토리를 바라보는 TensorBoard가 같이 뜹니다.
+1. **사전학습 모델 자동 다운로드**: `hf://lemondouble/hayakoe/pretrained/<name>`에서 `G_0.safetensors`, `D_0.safetensors`, `WD_0.safetensors`를 캐시에 받습니다. 이미 `G_*.pth` 체크포인트가 있으면 "재개 모드"로 판단해 스킵합니다.
+2. **학습 프로세스 기동**: `torch.distributed.run` 서브프로세스로 `train_ms_jp_extra.py` (SBV2 원본 포팅)를 띄웁니다. `nproc_per_node` 값이 그대로 넘어갑니다.
+3. **TensorBoard 자동 실행**: 학습 디렉토리를 바라보는 TensorBoard가 같이 뜹니다.
 
 예상 디스크 사용량은 체크포인트당 240 MB 고정 추정입니다.
 :::
@@ -271,8 +271,8 @@ HayaKoe TTS 모델의 학습부터 배포까지를 안내합니다.
 
 학습이 끝나면 데이터셋 디렉토리 아래에 두 경로가 채워집니다.
 
-- **`training/`** — 학습 중간 스냅샷 (체크포인트·TensorBoard 로그). 디스크를 많이 먹으니, 학습 후 필요 없는 체크포인트는 지워도 됩니다.
-- **`exports/<model_name>/`** — 배포와 평가의 기준이 되는 최종 모델. 다음 단계 ([③ 품질 리포트](/training/quality-check), [④ 배포](/training/publish))가 이 디렉토리를 읽습니다.
+- **`training/`**: 학습 중간 스냅샷 (체크포인트·TensorBoard 로그). 디스크를 많이 먹으니, 학습 후 필요 없는 체크포인트는 지워도 됩니다.
+- **`exports/<model_name>/`**: 배포와 평가의 기준이 되는 최종 모델. 다음 단계 ([③ 품질 리포트](/training/quality-check), [④ 배포](/training/publish))가 이 디렉토리를 읽습니다.
 
 ::: details 내부 동작 — 디렉토리 구조
 ```

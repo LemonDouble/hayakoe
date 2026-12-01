@@ -101,9 +101,9 @@ tts.speakers["jvnv-F1-jp"].generate(text).save("hello.wav")
 
 기본으로 제공되는 화자는 11명입니다.
 
-- `jvnv-F1-jp` / `jvnv-F2-jp` / `jvnv-M1-jp` / `jvnv-M2-jp` — JVNV 코퍼스 기반
-- `tsukuyomi_chan` — つくよみちゃんコーパス 기반
-- `amitaro_normal` / `amitaro_runrun` / `amitaro_yofukashi` / `amitaro_punsuka` / `amitaro_sasayaki_a` / `amitaro_sasayaki_b` — あみたろ ITAコーパス 기반
+- `jvnv-F1-jp` / `jvnv-F2-jp` / `jvnv-M1-jp` / `jvnv-M2-jp`: JVNV 코퍼스 기반
+- `tsukuyomi_chan`: つくよみちゃんコーパス 기반
+- `amitaro_normal` / `amitaro_runrun` / `amitaro_yofukashi` / `amitaro_punsuka` / `amitaro_sasayaki_a` / `amitaro_sasayaki_b`: あみたろ ITAコーパス 기반
 
 위 코드의 `"jvnv-F1-jp"` 자리만 바꾸면 다른 목소리도 바로 들어볼 수 있습니다.
 
@@ -121,5 +121,5 @@ GPU 프로파일로 설치했다면 `TTS(device="cuda")` 파라미터만 넣으�
 
 본 프로젝트의 음성합성에는 아래 음성 데이터를 사용하고 있습니다.
 
-- **つくよみちゃんコーパス** (CV.夢前黎, © Rei Yumesaki) — https://tyc.rei-yumesaki.net/material/corpus/
-- **あみたろの声素材工房** ITAコーパス読み上げ音声 — https://amitaro.net/
+- **つくよみちゃんコーパス** (CV.夢前黎, © Rei Yumesaki): https://tyc.rei-yumesaki.net/material/corpus/
+- **あみたろの声素材工房** ITAコーパス読み上げ音声: https://amitaro.net/

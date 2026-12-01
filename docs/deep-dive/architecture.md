@@ -121,6 +121,6 @@ Streaming API (`astream()`)를 사용하면 문장 하나가 완성될 때마다
 
 ## 다음 읽을거리
 
-- **백엔드 선택 (CPU vs GPU) 및 `load` · `prepare` · `generate` 생명주기** — [백엔드 선택](/deploy/backend)
-- **각 단계의 최적화 상세** — [ONNX 최적화](./onnx-optimization) · [BERT GPU 유지 & 배치 추론](./bert-gpu)
-- **문장 경계 pause의 구현 세부** — [문장 경계 pause](./duration-predictor)
+- **백엔드 선택 (CPU vs GPU) 및 `load` · `prepare` · `generate` 생명주기**: [백엔드 선택](/deploy/backend)
+- **각 단계의 최적화 상세**: [ONNX 최적화](./onnx-optimization) · [BERT GPU 유지 & 배치 추론](./bert-gpu)
+- **문장 경계 pause의 구현 세부**: [문장 경계 pause](./duration-predictor)

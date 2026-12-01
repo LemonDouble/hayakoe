@@ -62,11 +62,11 @@ BERT는 모든 화자가 공유하기 때문에, 화자당 늘어나는 건 훨�
 궁금해서 제 로컬에서 직접 벤치 스크립트를 돌려 봤는데, 숫자는 하드웨어·OS·torch 버전·ORT 빌드에 따라 달라질 수 있으니 **절대값보다는 증가 경향**으로만 봐 주세요.
 
 ::: info 측정 환경
-- CPU — AMD Ryzen 9 3950X (16 코어), WSL2
-- GPU — NVIDIA RTX 3080 (10 GB), Driver 610.88
-- 소프트웨어 — ONNX Runtime 1.23.2, PyTorch 2.11.0 (CUDA 13.0)
-- 텍스트 — 일본어 두 문장 (문장 경계 포함, 약 50 자)
-- 화자 — `jvnv-F1-jp`, `jvnv-F2-jp`, `jvnv-M1-jp`, `jvnv-M2-jp`
+- CPU: AMD Ryzen 9 3950X (16 코어), WSL2
+- GPU: NVIDIA RTX 3080 (10 GB), Driver 610.88
+- 소프트웨어: ONNX Runtime 1.23.2, PyTorch 2.11.0 (CUDA 13.0)
+- 텍스트: 일본어 두 문장 (문장 경계 포함, 약 50 자)
+- 화자: `jvnv-F1-jp`, `jvnv-F2-jp`, `jvnv-M1-jp`, `jvnv-M2-jp`
 - 각 시나리오는 별도의 Python 프로세스로 실행 (힙 오염 방지)
 :::
 
@@ -79,8 +79,8 @@ BERT는 모든 화자가 공유하기 때문에, 화자당 늘어나는 건 훨�
 
 화자 3 명이 더 붙었을 때 늘어난 양을 3으로 나누면, 화자 하나당 대략 이 정도입니다.
 
-- **CPU RAM** — 약 +330 MB / 화자
-- **GPU VRAM** — 약 +280 MB / 화자
+- **CPU RAM**: 약 +330 MB / 화자
+- **GPU VRAM**: 약 +280 MB / 화자
 
 ### 4 명을 동시에 돌리면
 

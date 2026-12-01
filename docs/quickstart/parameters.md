@@ -121,8 +121,8 @@ speaker.generate(text, intonation_scale=1.2)
 
 HayaKoe (와 Style-Bert-VITS2)는 두 종류의 길이 예측기를 함께 씁니다.
 
-- **DP (Deterministic Duration Predictor)** — 같은 텍스트에 대해 항상 같은 길이를 내놓습니다
-- **SDP (Stochastic Duration Predictor)** — 호출할 때마다 조금씩 다른 길이를 내놓습니다
+- **DP (Deterministic Duration Predictor)**: 같은 텍스트에 대해 항상 같은 길이를 내놓습니다
+- **SDP (Stochastic Duration Predictor)**: 호출할 때마다 조금씩 다른 길이를 내놓습니다
 
 `sdp_ratio`는 두 예측기의 혼합 비율이고, **`0.0`은 DP만 쓰고, `1.0`은 SDP만 쓴다**는 뜻입니다.
 
@@ -152,8 +152,8 @@ speaker.generate(text, sdp_ratio=0.0)   # 항상 똑같이
 
 각각 다른 단계에 작용하는 노이즈입니다 (음소 자체의 노이즈가 아닙니다).
 
-- `noise` — 음성 변동성. Flow 단계에서 음색의 전반적 랜덤성을 조절합니다. `sdp_ratio`와 무관하게 항상 영향을 줍니다.
-- `noise_w` — 발화 리듬 변동성. SDP (확률적 예측기)에 들어가는 노이즈입니다. `sdp_ratio`가 0이면 영향이 없습니다.
+- `noise`: 음성 변동성. Flow 단계에서 음색의 전반적 랜덤성을 조절합니다. `sdp_ratio`와 무관하게 항상 영향을 줍니다.
+- `noise_w`: 발화 리듬 변동성. SDP (확률적 예측기)에 들어가는 노이즈입니다. `sdp_ratio`가 0이면 영향이 없습니다.
 
 아래 샘플은 나머지 파라미터를 전부 기본값으로 두고, 해당 노이즈 하나만 바꿔서 뽑은 결과입니다.
 

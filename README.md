@@ -12,13 +12,13 @@
 
 ## 특징
 
-- **ONNX 최적화** — CPU 실시간 추론 (원본 Style-Bert-VITS2 대비 1.3~3.2배 빠르고 RAM 82% 절감)
-- **torch 불필요** — CPU 추론 시 PyTorch 없이 동작 (경량 설치)
-- **간결한 API** — 체이닝 한 줄 `TTS().load(...).prepare()`
-- **소스 플러그형** — HuggingFace / S3 / 로컬 경로를 섞어서 사용 가능
-- **Thread-safe** — 싱글톤 서빙 (FastAPI 등)에서 동기/비동기 양쪽 지원
-- **JP-Extra 모델** — Style-Bert-VITS2 JP-Extra, DeBERTa JP
-- **영어→카타카나 자동 변환** — 22만 엔트리 외래어 사전 룩업 (의존성 없음)
+- **ONNX 최적화**: CPU 실시간 추론 (원본 Style-Bert-VITS2 대비 1.3~3.2배 빠르고 RAM 82% 절감)
+- **torch 불필요**: CPU 추론 시 PyTorch 없이 동작 (경량 설치)
+- **간결한 API**: 체이닝 한 줄 `TTS().load(...).prepare()`
+- **소스 플러그형**: HuggingFace / S3 / 로컬 경로를 섞어서 사용 가능
+- **Thread-safe**: 싱글톤 서빙 (FastAPI 등)에서 동기/비동기 양쪽 지원
+- **JP-Extra 모델**: Style-Bert-VITS2 JP-Extra, DeBERTa JP
+- **영어→카타카나 자동 변환**: 22만 엔트리 외래어 사전 룩업 (의존성 없음)
 
 ## 설치
 
@@ -111,14 +111,14 @@ GPU로 돌리려면 `TTS(device="cuda")`로 바꾸면 됩니다.
 
 ## 더 알아보기
 
-- [첫 음성 만들기](https://lemondouble.github.io/hayakoe/quickstart/first-voice) — 여러 문장, bytes로 받기, 여러 화자 올리기
-- [속도·운율 조절](https://lemondouble.github.io/hayakoe/quickstart/parameters) — 말속도, 피치, 억양, 스타일, phoneme 타이밍
-- [커스텀 단어 등록](https://lemondouble.github.io/hayakoe/quickstart/custom-words) — pyopenjtalk가 모르는 고유명사의 읽기와 악센트
-- [문장 단위 스트리밍](https://lemondouble.github.io/hayakoe/quickstart/streaming) — 첫 문장부터 바로 재생
-- [서버로 배포](https://lemondouble.github.io/hayakoe/deploy/) — FastAPI 싱글톤 서빙, Docker 빌드 시점 다운로드
-- [FAQ](https://lemondouble.github.io/hayakoe/faq/) — 캐시 경로, private HuggingFace · S3 소스, 내부 로그 보기
-- [자체 화자 학습](https://lemondouble.github.io/hayakoe/training/) — 데이터 준비부터 학습, 품질 리포트, 배포까지
-- [깊이 읽기](https://lemondouble.github.io/hayakoe/deep-dive/) — 아키텍처와 최적화 기법
+- [첫 음성 만들기](https://lemondouble.github.io/hayakoe/quickstart/first-voice): 여러 문장, bytes로 받기, 여러 화자 올리기
+- [속도·운율 조절](https://lemondouble.github.io/hayakoe/quickstart/parameters): 말속도, 피치, 억양, 스타일, phoneme 타이밍
+- [커스텀 단어 등록](https://lemondouble.github.io/hayakoe/quickstart/custom-words): pyopenjtalk가 모르는 고유명사의 읽기와 악센트
+- [문장 단위 스트리밍](https://lemondouble.github.io/hayakoe/quickstart/streaming): 첫 문장부터 바로 재생
+- [서버로 배포](https://lemondouble.github.io/hayakoe/deploy/): FastAPI 싱글톤 서빙, Docker 빌드 시점 다운로드
+- [FAQ](https://lemondouble.github.io/hayakoe/faq/): 캐시 경로, private HuggingFace · S3 소스, 내부 로그 보기
+- [자체 화자 학습](https://lemondouble.github.io/hayakoe/training/): 데이터 준비부터 학습, 품질 리포트, 배포까지
+- [깊이 읽기](https://lemondouble.github.io/hayakoe/deep-dive/): 아키텍처와 최적화 기법
 
 ## 라이선스
 
@@ -134,5 +134,5 @@ GPU로 돌리려면 `TTS(device="cuda")`로 바꾸면 됩니다.
 
 - [Style-Bert-VITS2](https://github.com/litagin02/Style-Bert-VITS2) by litagin02
 - [Bert-VITS2](https://github.com/fishaudio/Bert-VITS2) by Fish Audio
-- [JVNV Corpus](https://sites.google.com/site/shinnosuketakamichi/research-topics/jvnv_corpus) — 일본어 감정 음성 코퍼스
-- [loanwords_gairaigo](https://github.com/jamesohortle/loanwords_gairaigo) by James O'Hortle — 영어→카타카나 사전 데이터
+- [JVNV Corpus](https://sites.google.com/site/shinnosuketakamichi/research-topics/jvnv_corpus): 일본어 감정 음성 코퍼스
+- [loanwords_gairaigo](https://github.com/jamesohortle/loanwords_gairaigo) by James O'Hortle: 영어→카타카나 사전 데이터

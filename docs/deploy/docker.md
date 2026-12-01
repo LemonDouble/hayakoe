@@ -8,8 +8,8 @@ HayaKoe의 권장 운영 패턴은 **Docker 이미지 하나에 모델 가중치
 
 이를 위해 두 가지를 제공합니다.
 
-1. **`TTS.pre_download(device=...)`** — 초기화 없이 캐시만 채우는 메서드. GPU가 없는 빌드 환경에서도 성공합니다.
-2. **공유 캐시 루트** — HF · S3 소스는 같은 디렉토리(`$HAYAKOE_CACHE`)에 내려받습니다. 빌드 스테이지에서 채운 캐시를 런타임 스테이지가 그대로 씁니다. 로컬 소스는 캐시에 복사되지 않으므로, 원본 경로를 런타임 이미지에도 넣어야 합니다.
+1. **`TTS.pre_download(device=...)`**: 초기화 없이 캐시만 채우는 메서드. GPU가 없는 빌드 환경에서도 성공합니다.
+2. **공유 캐시 루트**: HF · S3 소스는 같은 디렉토리(`$HAYAKOE_CACHE`)에 내려받습니다. 빌드 스테이지에서 채운 캐시를 런타임 스테이지가 그대로 씁니다. 로컬 소스는 캐시에 복사되지 않으므로, 원본 경로를 런타임 이미지에도 넣어야 합니다.
 
 ## Dockerfile 예시 (GPU)
 
@@ -76,7 +76,7 @@ docker run --gpus all --env-file .env -p 80:80 hayakoe-server
 `.env` 예시는 [④ 배포](/training/publish#_4-목적지-선택) 페이지 참고.
 
 ::: tip `pre_download(device="cuda")`는 GPU 없이 돌아갑니다
-`pre_download`는 **해당 백엔드용 파일을 캐시에 받는 것만**합니다. 실제 CUDA 초기화나 (`compile=True` 시) BERT `torch.compile`은 런타임의 `prepare()`에서 일어납니다.
+`pre_download`는 **해당 백엔드용 파일을 캐시에 받는 것만** 합니다. 실제 CUDA 초기화나 (`compile=True` 시) BERT `torch.compile`은 런타임의 `prepare()`에서 일어납니다.
 
 그래서 GitHub Actions 같은 CI 러너(GPU 없음)에서도 이미지 빌드가 가능합니다.
 :::
@@ -177,16 +177,16 @@ jobs:
 
 필요한 시크릿 두 개만 준비하면 됩니다.
 
-- **`HUGGINGFACE_TOKEN`** — HF private 레포에서 화자 가중치를 받을 때 필요. 워크플로우가 `secrets:` 블록으로 BuildKit 시크릿 `hf_token`에 넣어 주입하고, Dockerfile의 `RUN --mount=type=secret,id=hf_token`이 이를 받아 씁니다.
-- **`GITHUB_TOKEN`** — GHCR push용 (GitHub Actions가 자동 주입하는 기본 토큰).
+- **`HUGGINGFACE_TOKEN`**: HF private 레포에서 화자 가중치를 받을 때 필요. 워크플로우가 `secrets:` 블록으로 BuildKit 시크릿 `hf_token`에 넣어 주입하고, Dockerfile의 `RUN --mount=type=secret,id=hf_token`이 이를 받아 씁니다.
+- **`GITHUB_TOKEN`**: GHCR push용 (GitHub Actions가 자동 주입하는 기본 토큰).
 
 ::: warning HF 토큰은 `ARG` · `ENV`로 넘기지 마세요
 일반 `ARG` / `ENV`로 토큰을 전달하면 이미지 레이어 히스토리에 그대로 박힙니다. 반드시 워크플로우의 `secrets:` 블록 → Dockerfile의 `--mount=type=secret` 경로로만 주입하세요.
 :::
 
 ::: details GHCR가 아닌 다른 레지스트리에 올리기
-- **Docker Hub** — `docker/login-action@v4`의 `registry`를 비우고 `username` / `password`를 본인 계정으로. 태그는 `<user>/<image>:<tag>` 형식.
-- **사설 OCI 레지스트리** — `docker/build-push-action` 대신 `docker buildx build --output type=oci,dest=/tmp/image.tar`로 OCI archive를 먼저 뽑고, [`skopeo`](https://github.com/containers/skopeo)로 최종 목적지에 복사하는 패턴이 깔끔합니다. 멀티 레지스트리 푸시·서명·복제가 자유롭습니다.
+- **Docker Hub**: `docker/login-action@v4`의 `registry`를 비우고 `username` / `password`를 본인 계정으로. 태그는 `<user>/<image>:<tag>` 형식.
+- **사설 OCI 레지스트리**: `docker/build-push-action` 대신 `docker buildx build --output type=oci,dest=/tmp/image.tar`로 OCI archive를 먼저 뽑고, [`skopeo`](https://github.com/containers/skopeo)로 최종 목적지에 복사하는 패턴이 깔끔합니다. 멀티 레지스트리 푸시·서명·복제가 자유롭습니다.
 :::
 
 ## 기타 디테일

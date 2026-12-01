@@ -62,10 +62,10 @@ TTS의 최종 출력물이 바로 이 파형입니다.
 
 HayaKoe는 VITS 계보의 연장선에 있는 모델입니다.
 
-- **VITS (2021)** — End-to-End TTS의 출발점.
-- **[Bert-VITS2](https://github.com/fishaudio/Bert-VITS2)** — Fish Audio 팀이 VITS에 BERT를 붙여 **문맥 기반 prosody**를 보강한 오픈소스 프로젝트.
-- **[Style-Bert-VITS2](https://github.com/litagin02/Style-Bert-VITS2)** — litagin02가 Bert-VITS2를 포크해 **Style Vector**를 추가, 같은 화자의 다양한 톤 · 감정을 표현 가능하게 확장. 일본어 특화 변형인 **JP-Extra**가 품질 우위를 보임.
-- **HayaKoe** — Style-Bert-VITS2 JP-Extra를 **일본어 전용으로 축소**하고, CPU · 서버 운영에 실용적인 형태로 재구성.
+- **VITS (2021)**: End-to-End TTS의 출발점.
+- **[Bert-VITS2](https://github.com/fishaudio/Bert-VITS2)**: Fish Audio 팀이 VITS에 BERT를 붙여 **문맥 기반 prosody**를 보강한 오픈소스 프로젝트.
+- **[Style-Bert-VITS2](https://github.com/litagin02/Style-Bert-VITS2)**: litagin02가 Bert-VITS2를 포크해 **Style Vector**를 추가, 같은 화자의 다양한 톤 · 감정을 표현 가능하게 확장. 일본어 특화 변형인 **JP-Extra**가 품질 우위를 보임.
+- **HayaKoe**: Style-Bert-VITS2 JP-Extra를 **일본어 전용으로 축소**하고, CPU · 서버 운영에 실용적인 형태로 재구성.
 
 Synthesizer 자체의 모델 구조는 Style-Bert-VITS2를 그대로 사용하며, HayaKoe가 추가한 변경은 주로 그 바깥 (ONNX 경로, 추론 파이프라인, 배포 · 소스 단순화)에 집중되어 있습니다.
 
@@ -114,7 +114,9 @@ Synthesizer 내부 모듈입니다. **가역 (invertible) 변환**이라 정방�
 ::: warning Flow와 양자화
 HayaKoe가 Synthesizer를 FP16으로 낮추지 않는 주된 이유가 Flow에 있습니다. Flow의 `rational_quadratic_spline` 연산이 FP16에서 부동소수점 오차로 인한 assertion error를 일으킵니다.
 
-Synthesizer INT8는 별도의 이유로 제외됐습니다 — Conv1d 중심 구조라 PyTorch dynamic quantization이 자동 적용되지 않고, static quantization은 구현 복잡도가 높습니다.
+Synthesizer INT8는 별도의 이유로 제외됐습니다.
+
+Conv1d 중심 구조라 PyTorch dynamic quantization이 자동으로 적용되지 않고, static quantization은 구현 복잡도가 높기 때문입니다.
 :::
 
 ### Decoder (HiFi-GAN)
@@ -141,7 +143,7 @@ HayaKoe에서는 `generate(style="Happy")`처럼 `style` 인자로 스타일을 
 
 음소가 "무엇을 발음하는가"라면, prosody는 "어떻게 발음하는가"에 해당합니다.
 
-"진짜?" (올라가는 억양 — 의문)과 "진짜." (내려가는 억양 — 확언)은 음소는 같지만 prosody가 다릅니다.
+"진짜?" (올라가는 억양, 의문)과 "진짜." (내려가는 억양, 확언)은 음소는 같지만 prosody가 다릅니다.
 
 TTS가 "로봇 같이" 들리는 가장 흔한 원인이 바로 prosody가 자연스럽지 못할 때입니다.
 
@@ -167,10 +169,10 @@ HayaKoe의 CPU 경로는 전체가 ONNX Runtime 위에서 동작합니다. 동�
 
 딥러닝 모델 가중치는 보통 다음 정밀도 중 하나로 저장됩니다.
 
-- **FP32** — 32 비트 부동소수. 기본값. 가장 정확하지만 크기가 크다.
-- **FP16** — 16 비트 부동소수. FP32 대비 절반 크기.
-- **INT8** — 8 비트 정수. FP32의 약 1/4 크기. 흔히 "Q8"이라고도 부른다.
-- **INT4** — 4 비트 정수. FP32의 약 1/8 크기. LLM 분야에서 최근 활발히 사용.
+- **FP32**: 32 비트 부동소수. 기본값. 가장 정확하지만 크기가 크다.
+- **FP16**: 16 비트 부동소수. FP32 대비 절반 크기.
+- **INT8**: 8 비트 정수. FP32의 약 1/4 크기. 흔히 "Q8"이라고도 부른다.
+- **INT4**: 4 비트 정수. FP32의 약 1/8 크기. LLM 분야에서 최근 활발히 사용.
 
 비트 수가 줄면 모델 파일 크기와 RAM 사용량도 거의 비례해 줄고, 특정 하드웨어에서는 연산도 빨라집니다.
 

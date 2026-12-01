@@ -4,7 +4,7 @@ lifespan에서 `TTS` 싱글톤을 빌드하고, 핸들러는 `speaker.agenerate(
 
 ## 완성된 예제
 
-**`app/tts.py`** — TTS 엔진 빌드 + 라우터
+**`app/tts.py`**: TTS 엔진 빌드 + 라우터
 
 ```python
 from fastapi import APIRouter, HTTPException, Request
@@ -39,7 +39,7 @@ async def synthesize(
     return Response(audio.to_bytes(), media_type="audio/wav")
 ```
 
-**`app/main.py`** — lifespan에서 싱글톤 로드
+**`app/main.py`**: lifespan에서 싱글톤 로드
 
 ```python
 from contextlib import asynccontextmanager
@@ -78,9 +78,11 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 `build_tts_engine()`은 화자 등록 순서를 한곳에 모아둔 팩토리입니다. lifespan 안에서 호출한 뒤 `prepare(warmup=True, compile=True)`까지 돌려 `app.state.tts`에 붙입니다.
 
-`compile=True`는 공용 BERT에 `torch.compile`을 적용해 steady-state 합성을 문장당 약 20% 빠르게 합니다 (약 80초 워밍업 — 장기 실행 서버라 수지가 맞습니다).
+`compile=True`는 공용 BERT에 `torch.compile`을 적용해 steady-state 합성을 문장당 약 20% 빠르게 합니다 (워밍업에 약 80초가 걸리지만, 오래 실행되는 서버에서는 그만한 가치가 있습니다).
 
-`warmup=True`는 CUDA 백엔드에서 더미 추론을 선행해 BERT 컴파일 · cuDNN 초기화 비용을 prepare 단계로 앞당깁니다 — **첫 실제 요청의 지연이 눈에 띄게 줄어듭니다**.
+`warmup=True`는 CUDA 백엔드에서 더미 추론을 선행해 BERT 컴파일 · cuDNN 초기화 비용을 prepare 단계로 앞당깁니다.
+
+그래서 **첫 실제 요청의 지연이 눈에 띄게 줄어듭니다**.
 
 요청마다 `TTS()`를 새로 만들면 매번 컴파일이 돌아 실서비스가 사실상 불가능합니다. 반드시 **앱 수명 동안 하나만** 유지하세요.
 
@@ -160,8 +162,8 @@ BERT는 모든 화자가 공유하므로, 화자당 늘어나는 건 synthesizer
 
 대략적인 증가 경향 (참고 지표, 하드웨어·torch 버전에 따라 달라집니다):
 
-- **CPU RAM** — 화자당 약 +330 MB
-- **GPU VRAM** — 화자당 약 +280 MB
+- **CPU RAM**: 화자당 약 +330 MB
+- **GPU VRAM**: 화자당 약 +280 MB
 
 실측 표와 재현 스크립트는 [FAQ — 화자를 여러 명 올리면 메모리가 얼마나 더 드나요](/faq/#화자를-여러-명-올리면-메모리가-얼마나-더-드나요)에 정리되어 있습니다.
 :::
@@ -181,8 +183,8 @@ CUDA 백엔드에서 `compile=True`는 BERT를 `torch.compile`로 감싸기만 �
 
 선택지는 두 가지입니다.
 
-- **`prepare(warmup=True, compile=True)`** — BERT 컴파일 + 더미 추론까지 prepare에 포함. prepare는 더 걸리지만 **첫 실제 요청이 빠릅니다**. 서빙 시 권장.
-- **`prepare()`** (기본값) — prepare를 빠르게 끝냄. compile을 켠 경우 **첫 실제 요청이 컴파일 비용을 떠안습니다**.
+- **`prepare(warmup=True, compile=True)`**: BERT 컴파일 + 더미 추론까지 prepare에 포함. prepare는 더 걸리지만 **첫 실제 요청이 빠릅니다**. 서빙 시 권장.
+- **`prepare()`** (기본값): prepare를 빠르게 끝냄. compile을 켠 경우 **첫 실제 요청이 컴파일 비용을 떠안습니다**.
 :::
 
 ::: details 워커 수를 늘리면 성능이 올라가나요?
@@ -190,8 +192,8 @@ CUDA 백엔드에서 `compile=True`는 BERT를 `torch.compile`로 감싸기만 �
 
 **CPU / GPU 어느 쪽이든 기본은 `--workers 1`을 권장합니다.**
 
-- **GPU** — per-speaker lock이 이미 동시성을 처리하고, 1장의 GPU 자원은 어차피 공유되므로 워커 증설 이득이 없습니다.
-- **CPU** — ONNX Runtime이 요청 1건으로도 intra-op parallelism으로 코어 전체를 활용합니다. 워커를 늘려도 총 처리량은 거의 그대로이고 메모리만 늘 가능성이 높습니다.
+- **GPU**: per-speaker lock이 이미 동시성을 처리하고, 1장의 GPU 자원은 어차피 공유되므로 워커 증설 이득이 없습니다.
+- **CPU**: ONNX Runtime이 요청 1건으로도 intra-op parallelism으로 코어 전체를 활용합니다. 워커를 늘려도 총 처리량은 거의 그대로이고 메모리만 늘 가능성이 높습니다.
 
 특별한 이유가 없으면 1 워커로 두세요.
 :::
