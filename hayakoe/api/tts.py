@@ -223,10 +223,11 @@ class TTS:
         )
         return self
 
-    def pre_download(self, device: str = "cuda") -> "TTS":
+    def pre_download(self, device: Optional[str] = None) -> "TTS":
         """등록된 자원을 로컬 캐시에 다운로드만 한다 (메모리 로드 X).
 
-        Docker 빌드 단계용. ``device`` 는 어떤 백엔드용 아티팩트를 받을지만 결정:
+        Docker 빌드 단계용. ``device`` 는 어떤 백엔드용 아티팩트를 받을지만
+        결정하며, 생략하면 생성자에 넘긴 ``device`` 를 따른다:
 
         - ``"cpu"`` → ONNX BERT Q8 + ``onnx/speakers/<name>/*``
         - ``"cuda"`` → PyTorch BERT FP32 + ``pytorch/speakers/<name>/*``
@@ -235,7 +236,7 @@ class TTS:
         를 호출하면 캐시에서 즉시 로드된다. GPU 가 빌드 환경에 없어도 되며,
         BERT 가중치는 모델 자체에 올라가지 않는다.
         """
-        backend = _backend_for(device)
+        backend = _backend_for(device or self._device)
 
         self._bert_source.fetch(_BERT_PREFIX[backend])
         self._bert_source.fetch(_TOKENIZER_PREFIX)
