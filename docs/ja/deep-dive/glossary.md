@@ -110,7 +110,7 @@ Synthesizer 内部のモジュールです。**可逆 (invertible) 変換** の�
 正式名称は **Normalizing Flow** です。
 
 ::: warning Flow と量子化
-HayaKoe が Synthesizer を FP16 に落とさない主な理由が Flow にあります。Flow の `rational_quadratic_spline` 演算が FP16 で浮動小数点誤差による assertion error を引き起こします。
+HayaKoe が Synthesizer を FP16 に落とさない主な理由は flow 演算にあります。問題となるのは上記の Flow モジュールではなく、SDP 内部の flow レイヤーが使う `rational_quadratic_spline` 演算で、FP16 で浮動小数点誤差による assertion error を引き起こします。
 
 Synthesizer INT8 は別の理由で除外されました — Conv1d 中心の構造のため PyTorch dynamic quantization が自動適用されず、static quantization は実装の複雑度が高いためです。
 :::

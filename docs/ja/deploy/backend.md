@@ -16,7 +16,7 @@ tts_gpu = TTS(device="cuda").load("tsukuyomi_chan").prepare()
 - **GPU のないサーバー環境** — 一般的な Web ホスティング、VPS、マネージドコンテナプラットフォームのように CUDA サポートがない環境でそのまま動作します。
 - **イメージサイズを最小化する必要がある場合** — PyTorch + CUDA スタックは数 GB 規模ですが、ONNX Runtime のみを含むイメージは数百 MB 台に縮まります。
 - **低い同時リクエストを処理するワークロード** — 個人プロジェクトや社内ツールのように同時負荷が大きくない場合、CPU だけでも十分なスループットを確保できます。
-- **コールドスタートが短い必要があるとき** — ONNX 経路はプロセスが起動するとすぐに `prepare()` が完了し合成を受け付けられます。GPU 経路もデフォルトでは速いですが、`compile=True` を有効にすると約80秒の BERT コンパイルを初回推論（`warmup=True` なら `prepare()` 内、そうでなければ最初のリクエスト）で負担する必要があるため、オートスケール・サーバーレス環境で体感差が大きくなります。
+- **コールドスタートが短い必要があるとき** — ONNX 経路は `prepare()` がすぐに完了するため、プロセスが起動するとすぐに合成リクエストを受け付けられます。GPU 経路もデフォルトでは速いですが、`compile=True` を有効にすると約80秒の BERT コンパイルを初回推論（`warmup=True` なら `prepare()` 内、そうでなければ最初のリクエスト）で負担する必要があるため、オートスケール・サーバーレス環境で体感差が大きくなります。
 
 ::: details CPU 経路の構成
 - **BERT** — `bert_q8.onnx`（Q8 量子化 DeBERTa）、ONNX Runtime `CPUExecutionProvider`
@@ -40,7 +40,7 @@ tts_gpu = TTS(device="cuda").load("tsukuyomi_chan").prepare()
 ::: tip GPU バックエンドのコールドスタートを縮める
 GPU バックエンドの初回 `prepare()` はモデルダウンロードが重なり長くかかる場合があり、`compile=True` を有効にすると初回推論で BERT コンパイルの約80秒が加わります。実際のサービスでは以下の2つでこのコストを事前に支払っておくことを推奨します。
 
-- **Docker ビルド時に `pre_download()`** — ビルド段階で重みをイメージ内に焼き込んでおくと、ランタイムの `prepare()` は HF・S3 アクセスなしにキャッシュから即座にロードします。イメージが起動するとすぐにネットワーク遅延なしに初期化が進行します。(→ [Docker イメージ](/ja/deploy/docker))
+- **Docker ビルド時に `pre_download()`** — ビルド段階で重みをイメージ内に焼き込んでおくと、ランタイムの `prepare()` は HF・S3 アクセスなしにキャッシュから即座にロードします。コンテナが起動するとすぐにネットワーク遅延なしに初期化が進行します。(→ [Docker イメージ](/ja/deploy/docker))
 - **`prepare(warmup=True, compile=True)`** — prepare 時にダミー推論を先行して BERT コンパイルと cuDNN 初期化まで prepare に前倒しします。prepare 自体はやや長くなりますが **最初の実リクエストが warmup コストを負担しなくなります**。(→ [FastAPI 統合](/ja/deploy/fastapi))
 :::
 

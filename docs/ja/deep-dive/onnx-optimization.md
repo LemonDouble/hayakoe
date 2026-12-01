@@ -1,6 +1,6 @@
 # ONNX 最適化 / 量子化
 
-オリジナル Style-Bert-VITS2 は PyTorch ベースのため CPU 単独でのリアルタイム推論が困難でした。
+オリジナル Style-Bert-VITS2 は PyTorch ベースのため、CPU 単独で推論すると遅く、メモリも多く消費していました。
 
 HayaKoe は **BERT を Q8 量子化 ONNX に、Synthesizer を FP32 ONNX に** エクスポートし ONNX Runtime 上で実行することで、CPU 推論速度を **テキスト長に応じて 1.3x ~ 3.2x 向上** させました。
 
@@ -38,7 +38,7 @@ ONNX Runtime はモデルをロードする際に [グラフレベル最適化](
 
 結論として、推論に最適化された数学的に同一の演算を再構成してより高速に推論できるようにしてくれます。
 
-Synthesizer はパラメータが 63 M と小さく量子化のメモリ利得が限定的で、FP16 では Flow レイヤー（`rational_quadratic_spline`）が数値的に不安定であり、INT8 は Conv1d 中心の構造のため dynamic quantization がほとんど適用されないので、量子化対象から除外しました。代わりに ONNX にエクスポートしてグラフ最適化の利得を確保しました。
+Synthesizer はパラメータが 63 M と小さく量子化のメモリ利得が限定的で、FP16 では SDP 内部の flow レイヤー（`rational_quadratic_spline`）が数値的に不安定であり、INT8 は Conv1d 中心の構造のため dynamic quantization がほとんど適用されないので、量子化対象から除外しました。代わりに ONNX にエクスポートしてグラフ最適化の利得を確保しました。
 
 ### BERT 最適化
 
@@ -93,11 +93,11 @@ PyTorch FP32 CPU での実測結果です（5回平均）。
 
 Synthesizer は量子化の代わりに **ONNX 変換のみ** を適用しました。
 
-- FP16: VITS の Flow レイヤー（`rational_quadratic_spline`）が浮動小数点誤差による assertion error を引き起こします。
+- FP16: SDP 内部の flow レイヤー（`rational_quadratic_spline`）が浮動小数点誤差による assertion error を引き起こします。
 - INT8: Conv1d 中心の構造のため dynamic quantization がほとんど適用されません（Q8 でエクスポートしてもファイルサイズが FP32 とほぼ同じです）。
 - パラメータ数が 63 M と小さく量子化のメモリ利得も限定的です。
 
-代わりに ONNX Runtime に変換して先述のグラフレベル最適化（kernel fusion・constant folding・不要ノード除去）を Synthesizer にも同様に適用しました。
+代わりに ONNX に変換して ONNX Runtime で実行するため、先述のグラフレベル最適化（kernel fusion・constant folding・不要ノード除去）が Synthesizer にも同様に適用されます。
 
 ### ONNX Runtime + `CPUExecutionProvider`
 

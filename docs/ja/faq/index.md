@@ -43,6 +43,18 @@ tts = (
 
 S3 互換エンドポイント（MinIO、Cloudflare R2 など）は `AWS_ENDPOINT_URL_S3` 環境変数で指定します。
 
+## 内部ログの確認
+
+HayaKoe は [loguru のライブラリ向けの慣例](https://loguru.readthedocs.io/en/stable/resources/recipes.html#configuring-loguru-to-be-used-by-a-library-or-an-application)に従い、デフォルトでは内部ログを出力せず、ホストアプリのロギング設定も変更しません。
+
+モデルのダウンロード・ロードの進行状況などの内部ログが必要な場合は、自分で有効にしてください。
+
+```python
+from loguru import logger
+
+logger.enable("hayakoe")
+```
+
 ## 話者を複数ロードするとメモリはどれくらい増えますか
 
 BERT は全話者が共有するため、話者あたり増えるのは遥かに軽い synthesizer 分だけです。
@@ -99,6 +111,6 @@ bash docs/benchmarks/memory/run_all.sh
 - `run_one.py` はひとつのシナリオを実行して JSON 1行を出力します。
 - `run_all.sh` は全シナリオを別の Python プロセスで実行して結果をスクリプト横の `results_<timestamp>.jsonl` に集めます。
 - RAM は `psutil` で 50 ms ごとに RSS をポーリングしてピークを捉え、VRAM は `torch.cuda.max_memory_allocated()` の値をそのまま取得します。
-- `gen*` シナリオはウォームアップ後に `torch.cuda.reset_peak_memory_stats()` を呼んで、torch.compile のコールドスタートをピークから除外します。
+- 合成シナリオ（`gen1`、`seq4`、`conc4`）はウォームアップ後に `torch.cuda.reset_peak_memory_stats()` を呼んで、torch.compile のコールドスタートをピークから除外します。
 
 測定が必要なら自分の環境で一度実行してみて数値を比較するのが最も正確です。

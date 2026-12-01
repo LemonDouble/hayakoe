@@ -4,11 +4,9 @@
 
 [Style-Bert-VITS2](https://github.com/litagin02/Style-Bert-VITS2)をベースにした高速日本語TTSライブラリ。
 
-**[ドキュメントサイト](https://lemondouble.github.io/hayakoe/ja/)** · **[音声サンプルを聴く](https://lemondouble.github.io/hayakoe/ja/quickstart/#このような音声を自由に作れます)** · **[ディープダイブ](https://lemondouble.github.io/hayakoe/ja/deep-dive/)**
+**[ドキュメントサイト](https://lemondouble.github.io/hayakoe/ja/)** · **[音声サンプルを聴く](https://lemondouble.github.io/hayakoe/ja/quickstart/#このような音声を自由に作れます)** · **[詳細解説](https://lemondouble.github.io/hayakoe/ja/deep-dive/)**
 
-> **📖 ドキュメントサイトをぜひご覧ください！** インストールからパラメータ調整、話者学習、サーバーデプロイ、アーキテクチャ詳細まですべてまとめています。
->
-> [한국어](https://lemondouble.github.io/hayakoe/) · [日本語](https://lemondouble.github.io/hayakoe/ja/) · [简体中文](https://lemondouble.github.io/hayakoe/zh-CN/) · [繁體中文](https://lemondouble.github.io/hayakoe/zh-TW/) · [English](https://lemondouble.github.io/hayakoe/en/)
+> インストールからパラメータ調整、話者学習、サーバーデプロイ、アーキテクチャ詳細まで、すべての内容を **[ドキュメントサイト](https://lemondouble.github.io/hayakoe/ja/)** にまとめています。
 
 > Based on [Style-Bert-VITS2](https://github.com/litagin02/Style-Bert-VITS2) by litagin02 (AGPL-3.0)
 
@@ -80,11 +78,10 @@ poetry add hayakoe -E gpu
 </details>
 
 デフォルトモデルは[HuggingFace](https://huggingface.co/lemondouble/hayakoe)から自動ダウンロードされます。
+
 独自に学習した話者はprivate HF repo / S3 / ローカルパスのどこにでも配置できます。
 
 ## 使い方
-
-### 基本
 
 ```python
 from hayakoe import TTS
@@ -93,44 +90,9 @@ tts = TTS().load("jvnv-F1-jp").prepare()
 tts.speakers["jvnv-F1-jp"].generate("こんにちは").save("output.wav")
 ```
 
-GPU推論（`prepare(compile=True)` でBERTに `torch.compile` を適用可能 — 約80秒のウォームアップと引き換えに文あたり約20%高速化。長時間稼働サーバーに推奨）：
+GPUで実行するには、`TTS()` を `TTS(device="cuda")` に変えるだけです。
 
-```python
-tts = TTS(device="cuda").load("jvnv-F1-jp").prepare()
-tts.speakers["jvnv-F1-jp"].generate("こんにちは").save("output.wav")
-```
-
-複数話者 + 独自ソース混在：
-
-```python
-tts = (
-    TTS(device="cuda")
-    .load("jvnv-F1-jp")                                 # 公式repo
-    .load("my-voice", source="hf://me/private-voices")  # private HF
-    .load("client-a", source="s3://tts-prod/voices")    # S3
-    .load("dev-voice", source="file:///mnt/experiments") # ローカル
-    .prepare()
-)
-```
-
-パラメータ調整：
-
-```python
-speaker = tts.speakers["jvnv-F1-jp"]
-audio = speaker.generate(
-    "今日はどんな国に辿り着くのでしょうか。楽しみですね。",
-    style="Happy",
-    speed=0.9,
-    sdp_ratio=0.2,
-    noise=0.6,
-    noise_w=0.8,
-    pitch_scale=1.0,
-    intonation_scale=1.0,
-    style_weight=1.0,
-)
-```
-
-### 利用可能な公式話者
+### 公式話者
 
 | 名前 | 説明 | スタイル |
 |------|------|----------|
@@ -148,150 +110,16 @@ audio = speaker.generate(
 
 各話者の音声サンプルは**[ドキュメントサイトで直接聴くことができます](https://lemondouble.github.io/hayakoe/ja/quickstart/#このような音声を自由に作れます)**。
 
-### FastAPIシングルトンサービング
+## もっと詳しく
 
-`Speaker` は内部の `threading.Lock` で同時呼び出しをシリアライズするため、1つの
-`TTS` インスタンスを `app.state` に載せてすべてのリクエストで共有しても安全です。
-同期ハンドラでは `generate()` / `stream()` を、asyncハンドラでは `agenerate()` /
-`astream()` を呼び出してください（非同期バージョンは自動的に別スレッドにオフロード）。
-
-```python
-from contextlib import asynccontextmanager
-from enum import Enum
-from fastapi import Depends, FastAPI, Request
-from fastapi.responses import Response, StreamingResponse
-from hayakoe import TTS, Speaker
-
-SPEAKERS = ["jvnv-F1-jp", "jvnv-M1-jp"]
-
-class SpeakerName(str, Enum):
-    F1 = "jvnv-F1-jp"
-    M1 = "jvnv-M1-jp"
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    tts = TTS(device="cuda")
-    for name in SPEAKERS:
-        tts.load(name)
-    tts.prepare(warmup=True, compile=True)  # 話者materialize + BERT compile + ウォームアップ
-    app.state.tts = tts
-    yield
-
-app = FastAPI(lifespan=lifespan)
-
-def get_speaker(name: SpeakerName, request: Request) -> Speaker:
-    return request.app.state.tts.speakers[name.value]
-
-@app.post("/tts/{name}")
-async def tts_async(text: str, speaker: Speaker = Depends(get_speaker)):
-    audio = await speaker.agenerate(text)
-    return Response(audio.to_bytes(), media_type="audio/wav")
-
-@app.post("/tts/{name}/stream")
-async def tts_stream(text: str, speaker: Speaker = Depends(get_speaker)):
-    return StreamingResponse(speaker.astream_wav(text), media_type="audio/wav")
-```
-
-### Docker / サーバー環境
-
-ビルド時にはGPUなしでモデルをキャッシュにダウンロードするだけにし、ランタイムイメージで
-同じ `cache_dir` から即座にロードします：
-
-```dockerfile
-# ビルド時 — イメージにモデルを含める（GPU不要）
-RUN python -c "\
-from hayakoe import TTS; \
-TTS().load('jvnv-F1-jp').pre_download(device='cuda')"
-
-# 実行時 — キャッシュから即座にロード
-CMD ["python", "server.py"]
-```
-
-キャッシュルートはデフォルトで `$CWD/hayakoe_cache` であり、`HAYAKOE_CACHE` 環境変数または
-`TTS(cache_dir=...)` で上書きできます。HuggingFace / S3 ソースはこのルート
-配下にダウンロードされ、ローカルソースはコピーせず元のパスをそのまま読み込みます。
-
-| メソッド | 役割 | GPU必要 | 用途 |
-|----------|------|---------|------|
-| `TTS(device=...).load(...)` | 話者スペック登録（ダウンロードなし） | X | 宣言 |
-| `tts.pre_download(device=...)` | キャッシュにダウンロードのみ | X | Dockerビルド、CI |
-| `tts.prepare()` | モデルロード（+ `compile=True` ならBERT compile） | 選択 | ランタイム初期化 |
-
-### Private / 社内ソース
-
-`hayakoe[s3]` extraをインストールすると `s3://` スキームが使用できます。
-S3互換エンドポイント（MinIO、R2など）は `AWS_ENDPOINT_URL_S3` 環境変数で指定します。
-
-```bash
-pip install hayakoe[s3]
-```
-
-```python
-tts = (
-    TTS(
-        device="cuda",
-        bert_source="s3://models/bert",          # BERTも社内ミラーから
-        hf_token="hf_...",                        # private HF用
-        cache_dir="/var/cache/hayakoe",
-    )
-    .load("my-voice", source="s3://models/voices")
-    .prepare()
-)
-```
-
-## ユーザー辞書
-
-pyopenjtalkが認識しない固有名詞の発音を登録できます。
-
-```python
-tts = TTS().load("jvnv-F1-jp").prepare()
-
-# 読みのみ登録（アクセントは平板）
-tts.add_word(surface="担々麺", reading="タンタンメン")
-
-# アクセント位置も指定（3番目のモーラの後でピッチ下降）
-tts.add_word(surface="担々麺", reading="タンタンメン", accent=3)
-```
-
-## ロギング
-
-HayaKoe は loguru のライブラリ慣例に従い、デフォルトでは内部ログを出力せず、ホストアプリのロギング設定にも一切触れません。
-
-```python
-from loguru import logger
-
-logger.enable("hayakoe")  # 内部ログを有効化（モデルロードの進行状況など）
-```
-
-## アーキテクチャ
-
-```
-TTS (エンジン)
-├── BERT DeBERTa Q8 (ONNX)  ← 自動ダウンロード
-│
-├── speakers["jvnv-F1-jp"]  → Synthesizer ONNX + style vectors
-├── speakers["jvnv-F2-jp"]  → ...
-└── ...
-```
-
-- **CPU**: ONNX Runtime (BERT Q8 + Synthesizer FP32)
-- **GPU**: PyTorch FP32 — `prepare(compile=True)` でBERTに `torch.compile` を選択適用
-
-## 開発ツール (Dev Tools)
-
-モデル学習からデプロイ準備までをサポートするインタラクティブCLIです。
-
-```bash
-uv run poe cli
-```
-
-| ステップ | 機能 | 説明 |
-|----------|------|------|
-| ① 学習 | データ前処理 + モデル学習 | 音声データでTTSモデルを学習します |
-| ② 品質レポート | チェックポイントごとの音声比較 | 学習したチェックポイントの音声を比較試聴します（HTML） |
-| ③ ONNXエクスポート | CPU推論用モデル変換 | GPUのない環境で推論するには必要です。GPUのみで推論するならスキップ可 |
-| ④ ベンチマーク | CPU/GPU推論速度測定 | リアルタイム比の倍速を測定します（HTMLレポート） |
-| ⑤ デプロイ (Publish) | HF / S3 / ローカルへモデルアップロード | 学習した話者をprivate repoやバケットにアップロードし、`TTS(...).load(source=...)` で取得できるようにします |
+- [初めての音声生成](https://lemondouble.github.io/hayakoe/ja/quickstart/first-voice) — 複数の文、bytesで受け取る、複数話者のロード
+- [速度・韻律の調整](https://lemondouble.github.io/hayakoe/ja/quickstart/parameters) — 話速、ピッチ、抑揚、スタイル、phonemeタイミング
+- [カスタム単語登録](https://lemondouble.github.io/hayakoe/ja/quickstart/custom-words) — pyopenjtalkが知らない固有名詞の読みとアクセント
+- [文単位ストリーミング](https://lemondouble.github.io/hayakoe/ja/quickstart/streaming) — 最初の文からすぐに再生
+- [サーバーデプロイ](https://lemondouble.github.io/hayakoe/ja/deploy/) — FastAPIシングルトンサービング、Dockerビルド時のダウンロード
+- [FAQ](https://lemondouble.github.io/hayakoe/ja/faq/) — キャッシュパス、private HuggingFace・S3ソース、内部ログの確認
+- [話者学習](https://lemondouble.github.io/hayakoe/ja/training/) — データ準備から学習、品質レポート、配布まで
+- [詳細解説](https://lemondouble.github.io/hayakoe/ja/deep-dive/) — アーキテクチャと最適化手法
 
 ## ライセンス
 
