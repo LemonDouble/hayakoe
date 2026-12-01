@@ -1,6 +1,6 @@
 # 퀵스타트
 
-"일단 돌아가는지 확인해보고 싶다" 는 분을 위한 가이드입니다.
+"일단 돌아가는지 확인해보고 싶다"는 분을 위한 가이드입니다.
 
 기성 공식 화자로 첫 음성까지 약 10분, 벤치마크까지 약 15분이면 끝납니다.
 
@@ -23,7 +23,7 @@
 
 퀵스타트가 끝나면, 아래 화자들이 내 손에 쥐어집니다.
 
-같은 문장 ("こんにちは、はじめまして。") 을 각 화자가 말한 샘플입니다.
+같은 문장 ("こんにちは、はじめまして。")을 각 화자가 말한 샘플입니다.
 
 <SpeakerSample badge="JVNV" name="jvnv-F1-jp  —  여성 화자 1" src="/hayakoe/samples/hello_jvnv-F1-jp.wav" />
 <SpeakerSample badge="JVNV" name="jvnv-F2-jp  —  여성 화자 2" src="/hayakoe/samples/hello_jvnv-F2-jp.wav" />

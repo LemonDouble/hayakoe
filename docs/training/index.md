@@ -30,20 +30,20 @@ HayaKoe는 목소리가 있는 동영상 파일만 준비하면, 학습까지의
 - **배경음 제거 (Source Separation, 자동)** — audio-separator 라이브러리로 BGM·효과음 같은 배경 소리를 걷어내고, 목소리만 남깁니다.
 - **문장 분리 (VAD, 자동)** — 긴 녹음을 무음 구간 기준으로, 말하는 부분만 짧게 잘라냅니다.
 - **분류 (Classification, `직접`)** — 잘라낸 음성을 어떤 화자의 목소리인지 분류하고, 쓸 수 없는 부분은 버립니다.
-- **전사 (Transcription, 자동)** — 잘라낸 음성 하나하나에 음성 인식 모델 (Whisper) 로 음성에 맞는 텍스트 데이터를 자동으로 생성합니다.
+- **전사 (Transcription, 자동)** — 잘라낸 음성 하나하나에 음성 인식 모델 (Whisper)로 음성에 맞는 텍스트 데이터를 자동으로 생성합니다.
 - **검토 (Review, `직접`, 생략 가능)** — 잘못 전사된 부분을 브라우저에서 직접 수정합니다.
 - **데이터셋 생성 (Dataset Export, 자동)** — 학습 가능한 형태로 데이터를 내보냅니다.
 
 ### `dev-tools/cli/` — 인터랙티브 CLI
 
-GUI 로 만든 데이터셋을 받아 학습부터 배포까지 이어갑니다.
+GUI로 만든 데이터셋을 받아 학습부터 배포까지 이어갑니다.
 
 - **전처리 (Preprocessing, 자동)** — 학습에 필요한 G2P, BERT 임베딩, 스타일 벡터를 미리 계산합니다.
 - **학습 (Training, 자동)** — 사전학습된 데이터를 바탕으로, 우리가 준비한 데이터를 파인튜닝합니다.
 - **품질 리포트 (Quality Report, 자동)** — 학습 중간중간 저장한 모델들로 음성을 일괄 추론하여, 어떤 모델이 가장 좋은 소리를 내는지 확인합니다.
 - **배포 (Publish, 자동)** — ONNX(추론에 최적화된 모델) 변환부터 HuggingFace / S3 / 로컬 업로드까지 수행합니다.
 
-두 도구는 같은 `data/` 폴더를 공유하므로, GUI 로 만든 데이터셋이 CLI 에 자동으로 인식됩니다.
+두 도구는 같은 `data/` 폴더를 공유하므로, GUI로 만든 데이터셋이 CLI에 자동으로 인식됩니다.
 
 ## 전체 흐름
 
@@ -112,7 +112,7 @@ GUI 로 만든 데이터셋을 받아 학습부터 배포까지 이어갑니다.
 ::: info Linux 환경을 가정합니다
 학습 도구는 현재 Linux 환경에서만 동작을 보장합니다.
 
-Windows 는 WSL2 위에서 Linux 가이드를 그대로 따라가는 걸 권장합니다.
+Windows는 WSL2 위에서 Linux 가이드를 그대로 따라가는 걸 권장합니다.
 :::
 
 ### 1. 레포 클론
@@ -124,13 +124,13 @@ cd hayakoe
 
 ### 2. uv 설치
 
-uv 는 빠른 Python 패키지·환경 매니저입니다.
+uv는 빠른 Python 패키지·환경 매니저입니다.
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-자세한 설치 방법은 [uv 공식 가이드](https://docs.astral.sh/uv/getting-started/installation/) 를 참고하세요.
+자세한 설치 방법은 [uv 공식 가이드](https://docs.astral.sh/uv/getting-started/installation/)를 참고하세요.
 
 설치가 끝나면 버전이 출력되어야 합니다.
 
@@ -146,11 +146,11 @@ uv --version
 uv sync
 ```
 
-전처리 GUI 와 학습 CLI 에 필요한 라이브러리(FastAPI, Whisper, audio-separator, torchaudio 등)가 한 번에 설치됩니다.
+전처리 GUI와 학습 CLI에 필요한 라이브러리(FastAPI, Whisper, audio-separator, torchaudio 등)가 한 번에 설치됩니다.
 
 ### 4. GPU(CUDA) 드라이버 확인
 
-데이터 준비(①)·학습(②) 단계는 내부에서 ML 모델을 돌리기 때문에 NVIDIA GPU 가 필수입니다.
+데이터 준비(①)·학습(②) 단계는 내부에서 ML 모델을 돌리기 때문에 NVIDIA GPU가 필수입니다.
 
 먼저 드라이버가 정상 설치되어 있는지 확인합니다.
 
@@ -174,12 +174,12 @@ nvidia-smi
 +-----------------------------------------+------------------------+----------------------+
 ```
 
-출력 첫 줄 우측의 `CUDA Version` 이 본인 드라이버가 지원하는 **최대 CUDA 버전** 입니다 (위 예시라면 13.0).
+출력 첫 줄 우측의 `CUDA Version`이 본인 드라이버가 지원하는 **최대 CUDA 버전**입니다 (위 예시라면 13.0).
 
-PyTorch 는 3단계의 `uv sync` 가 이미 설치했습니다. 레포의 lock 파일에 고정된 PyTorch 2.11 (CUDA 13.0 빌드) 이 설치되므로, 여기 표시된 `CUDA Version` 이 **13.0 이상** 이어야 합니다. 그보다 낮다면 NVIDIA 드라이버를 업데이트하세요.
+PyTorch는 3단계의 `uv sync`가 이미 설치했습니다. 레포의 lock 파일에 고정된 PyTorch 2.11 (CUDA 13.0 빌드)이 설치되므로, 여기 표시된 `CUDA Version`이 **13.0 이상**이어야 합니다. 그보다 낮다면 NVIDIA 드라이버를 업데이트하세요.
 
-::: warning `uv pip install torch` 로 다른 CUDA 빌드를 깔지 마세요
-`uv run` 은 실행할 때마다 환경을 lock 파일에 맞추기 때문에, 직접 설치한 PyTorch 가 lock 버전으로 되돌아갑니다.
+::: warning `uv pip install torch`로 다른 CUDA 빌드를 깔지 마세요
+`uv run`은 실행할 때마다 환경을 lock 파일에 맞추기 때문에, 직접 설치한 PyTorch가 lock 버전으로 되돌아갑니다.
 :::
 
 설치 확인:
@@ -191,9 +191,9 @@ uv run python -c "import torch; print(torch.cuda.is_available())"
 
 ### 5. 전처리 GUI 프론트엔드 빌드
 
-전처리 GUI 의 화면(React)은 빌드 결과물이 레포에 포함되어 있지 않습니다. 빌드하지 않으면 `http://localhost:8000` 접속 시 404 가 납니다.
+전처리 GUI의 화면(React)은 빌드 결과물이 레포에 포함되어 있지 않습니다. 빌드하지 않으면 `http://localhost:8000` 접속 시 404가 납니다.
 
-[Node.js](https://nodejs.org/) 와 [pnpm](https://pnpm.io/installation) 이 필요합니다.
+[Node.js](https://nodejs.org/)와 [pnpm](https://pnpm.io/installation)이 필요합니다.
 
 ```bash
 cd dev-tools/preprocess/frontend

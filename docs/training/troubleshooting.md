@@ -1,6 +1,6 @@
 # 트러블슈팅
 
-학습·변환·배포 중에 문제가 생기면 [GitHub Issues](https://github.com/LemonDouble/hayakoe/issues) 에 남겨 주세요.
+학습·변환·배포 중에 문제가 생기면 [GitHub Issues](https://github.com/LemonDouble/hayakoe/issues)에 남겨 주세요.
 
 가능한 다음 정보를 함께 주시면 재현·대응이 빠릅니다.
 

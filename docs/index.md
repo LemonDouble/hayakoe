@@ -52,7 +52,7 @@ features:
 
 ## 이런 목소리를 만들 수 있어요
 
-기본 제공 화자들이 같은 문장 ("こんにちは、はじめまして。") 을 말하는 샘플입니다.
+기본 제공 화자들이 같은 문장 ("こんにちは、はじめまして。")을 말하는 샘플입니다.
 
 <SpeakerSample badge="JVNV" name="jvnv-F1-jp  —  여성 화자 1" src="/hayakoe/samples/hello_jvnv-F1-jp.wav" />
 <SpeakerSample badge="JVNV" name="jvnv-F2-jp  —  여성 화자 2" src="/hayakoe/samples/hello_jvnv-F2-jp.wav" />
@@ -66,7 +66,7 @@ features:
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_a  —  속삭임A" src="/hayakoe/samples/hello_amitaro_sasayaki_a.wav" />
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_b  —  속삭임B" src="/hayakoe/samples/hello_amitaro_sasayaki_b.wav" />
 
-내 노트북에서, CPU 만으로, 위 샘플을 직접 만들어 보고 싶다면 [10분 만에 써보기](/quickstart/) 로.
+내 노트북에서, CPU만으로, 위 샘플을 직접 만들어 보고 싶다면 [10분 만에 써보기](/quickstart/)로.
 
 ## 짧게 써보면
 
@@ -97,7 +97,7 @@ tts = TTS().load("jvnv-F1-jp").prepare()
 tts.speakers["jvnv-F1-jp"].generate(text).save("hello.wav")
 ```
 
-바로 `hello.wav` 를 들어보세요!
+바로 `hello.wav`를 들어보세요!
 
 기본으로 제공되는 화자는 11명입니다.
 

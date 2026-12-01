@@ -16,7 +16,7 @@
 - **torch 불필요** — CPU 추론 시 PyTorch 없이 동작 (경량 설치)
 - **간결한 API** — 체이닝 한 줄 `TTS().load(...).prepare()`
 - **소스 플러그형** — HuggingFace / S3 / 로컬 경로를 섞어서 사용 가능
-- **Thread-safe** — 싱글톤 서빙 (FastAPI 등) 에서 동기/비동기 양쪽 지원
+- **Thread-safe** — 싱글톤 서빙 (FastAPI 등)에서 동기/비동기 양쪽 지원
 - **JP-Extra 모델** — Style-Bert-VITS2 JP-Extra, DeBERTa JP
 - **영어→카타카나 자동 변환** — 22만 엔트리 외래어 사전 룩업 (의존성 없음)
 
@@ -89,7 +89,7 @@ tts = TTS().load("jvnv-F1-jp").prepare()
 tts.speakers["jvnv-F1-jp"].generate("こんにちは").save("output.wav")
 ```
 
-GPU 로 돌리려면 `TTS(device="cuda")` 로 바꾸면 됩니다.
+GPU로 돌리려면 `TTS(device="cuda")`로 바꾸면 됩니다.
 
 ### 공식 화자
 
@@ -111,9 +111,9 @@ GPU 로 돌리려면 `TTS(device="cuda")` 로 바꾸면 됩니다.
 
 ## 더 알아보기
 
-- [첫 음성 만들기](https://lemondouble.github.io/hayakoe/quickstart/first-voice) — 여러 문장, bytes 로 받기, 여러 화자 올리기
+- [첫 음성 만들기](https://lemondouble.github.io/hayakoe/quickstart/first-voice) — 여러 문장, bytes로 받기, 여러 화자 올리기
 - [속도·운율 조절](https://lemondouble.github.io/hayakoe/quickstart/parameters) — 말속도, 피치, 억양, 스타일, phoneme 타이밍
-- [커스텀 단어 등록](https://lemondouble.github.io/hayakoe/quickstart/custom-words) — pyopenjtalk 가 모르는 고유명사의 읽기와 악센트
+- [커스텀 단어 등록](https://lemondouble.github.io/hayakoe/quickstart/custom-words) — pyopenjtalk가 모르는 고유명사의 읽기와 악센트
 - [문장 단위 스트리밍](https://lemondouble.github.io/hayakoe/quickstart/streaming) — 첫 문장부터 바로 재생
 - [서버로 배포](https://lemondouble.github.io/hayakoe/deploy/) — FastAPI 싱글톤 서빙, Docker 빌드 시점 다운로드
 - [FAQ](https://lemondouble.github.io/hayakoe/faq/) — 캐시 경로, private HuggingFace · S3 소스, 내부 로그 보기
@@ -128,7 +128,7 @@ GPU 로 돌리려면 `TTS(device="cuda")` 로 바꾸면 됩니다.
 - 사전학습 모델 (DeBERTa): CC BY-SA 4.0 ([ku-nlp/deberta-v2-large-japanese-char-wwm](https://huggingface.co/ku-nlp/deberta-v2-large-japanese-char-wwm))
 - 영어→카타카나 사전 데이터: GPL-3.0 ([loanwords_gairaigo](https://github.com/jamesohortle/loanwords_gairaigo))
 
-라이선스 전문은 [LICENSE](./LICENSE) · [LGPL_LICENSE](./LGPL_LICENSE) · [GPL_LICENSE](./GPL_LICENSE) 파일에 있으며, 배포 패키지(wheel)의 `hayakoe-*.dist-info/licenses/` 에도 동봉됩니다.
+라이선스 전문은 [LICENSE](./LICENSE) · [LGPL_LICENSE](./LGPL_LICENSE) · [GPL_LICENSE](./GPL_LICENSE) 파일에 있으며, 배포 패키지(wheel)의 `hayakoe-*.dist-info/licenses/`에도 동봉됩니다.
 
 ## Credits
 
