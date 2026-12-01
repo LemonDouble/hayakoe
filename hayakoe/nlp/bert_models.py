@@ -155,12 +155,3 @@ def unload_model() -> None:
         gc.collect()
         logger.info("Unloaded JP BERT model")
 
-
-def unload_tokenizer() -> None:
-    global _loaded_tokenizer
-
-    if _loaded_tokenizer is not None:
-        del _loaded_tokenizer
-        _loaded_tokenizer = None
-        gc.collect()
-        logger.info("Unloaded JP BERT tokenizer")
