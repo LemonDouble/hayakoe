@@ -25,6 +25,9 @@ from hayakoe.nlp.symbols import SYMBOLS
 from hayakoe.voice import adjust_voice
 
 
+# GPU 문장 배치 합성의 문장 수 상한. 배치 VRAM 이 문장 수 × 가장 긴 문장 길이에 비례한다.
+_PYTORCH_SYNTH_BATCH_SIZE = 4
+
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[。！？!?\n])")
 # 실제 발화되는(모라를 만드는) 문자: 히라가나/가타카나/한자/영숫자
 _HAS_SPEECH_RE = re.compile(r"[ぁ-ゖァ-ヶ一-鿿々〆〇a-zA-Z0-9０-９Ａ-Ｚａ-ｚｦ-ﾟ]")
@@ -320,32 +323,37 @@ class Speaker:
             params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
         )
 
-        # 다중 문장: BERT 배치 추론 (기본) 후 순차 합성. batch_bert=False 는
-        # BERT 준비만 문장별 개별 추론으로 바뀌고 합성 루프는 공유한다.
-        if batch_bert:
+        if not batch_bert:
+            sentence_outputs = [self._synthesize_one(s, params) for s in sentences]
+        else:
             style_vec = self._get_style_vector(params.style, params.style_weight)
             nlp_results = [self._preprocess_nlp(s) for s in sentences]
             if self._backend == "onnx":
                 bert_features = self._batch_bert_onnx(nlp_results)
+                sentence_outputs = [
+                    self._synthesize_one_with_features(nlp, feature, style_vec, params)
+                    for nlp, feature in zip(nlp_results, bert_features)
+                ]
             else:
                 bert_features = self._batch_bert_pytorch(nlp_results)
+                synthesized = self._synth_batch_pytorch(
+                    nlp_results, bert_features, style_vec, params,
+                )
+                sentence_outputs = [
+                    self._finish_sentence(audio, nlp[1], durations, params)
+                    for nlp, (audio, durations) in zip(nlp_results, synthesized)
+                ]
 
         parts: list[NDArray] = []
         timings: list[PhonemeTiming] = []
         elapsed_samples = 0
-        for i, sentence in enumerate(sentences):
+        for i, (audio, part_timings) in enumerate(sentence_outputs):
             if i > 0:
                 trailing = _measure_trailing_silence(parts[-1], sr)
                 gap = _boundary_gap(trailing, sr, np.float32, bp, i - 1)
                 if len(gap) > 0:
                     parts.append(gap)
                     elapsed_samples += len(gap)
-            if batch_bert:
-                audio, part_timings = self._synthesize_one_with_features(
-                    nlp_results[i], bert_features[i], style_vec, params,
-                )
-            else:
-                audio, part_timings = self._synthesize_one(sentence, params)
             if with_timing:
                 # 문장 경계 무음까지 포함한 실제 오디오 위치로 밀어준다.
                 offset = elapsed_samples / sr
@@ -540,6 +548,13 @@ class Speaker:
                 params.speed, params.sdp_ratio, params.noise, params.noise_w,
             )
 
+        return self._finish_sentence(audio, phone_ids, durations, params)
+
+    def _finish_sentence(
+        self, audio: NDArray, phone_ids, durations: Optional[NDArray],
+        params: _SynthesisParams,
+    ) -> tuple[NDArray, list[PhonemeTiming]]:
+        """합성된 문장에 피치·억양 조절을 적용하고 phoneme 타이밍을 만든다."""
         if params.pitch_scale != 1.0 or params.intonation_scale != 1.0:
             _, audio = adjust_voice(
                 fs=self._hps.data.sampling_rate,
@@ -547,7 +562,6 @@ class Speaker:
                 pitch_scale=params.pitch_scale,
                 intonation_scale=params.intonation_scale,
             )
-
         return audio, self._build_timings(phone_ids, durations)
 
     @staticmethod
@@ -679,6 +693,57 @@ class Speaker:
                 output[1].sum(2)[0, 0].data.cpu().float().numpy(),
             )
 
+    def _synth_batch_pytorch(
+        self, nlp_results: list[tuple], bert_features: list, style_vec: NDArray,
+        params: _SynthesisParams,
+    ) -> list[tuple[NDArray, NDArray]]:
+        """여러 문장을 padding 해 한 번에 합성한다. 문장별 ``(audio, durations)`` 를 반환한다.
+
+        GPU 는 문장마다 호출하면 kernel launch 비용이 연산보다 커서, 배치로 묶으면
+        긴 텍스트가 약 2 배 빨라진다.
+        """
+        import torch
+
+        device = self._device
+        hop_length = self._hps.data.hop_length
+        style = torch.from_numpy(style_vec).to(device)
+        sentences = list(zip(nlp_results, bert_features))
+
+        outputs: list[tuple[NDArray, NDArray]] = []
+        for start in range(0, len(sentences), _PYTORCH_SYNTH_BATCH_SIZE):
+            batch = sentences[start:start + _PYTORCH_SYNTH_BATCH_SIZE]
+            lengths = [len(nlp[1]) for nlp, _ in batch]
+            batch_size, max_length = len(batch), max(lengths)
+
+            phones = torch.zeros(batch_size, max_length, dtype=torch.long)
+            tones = torch.zeros_like(phones)
+            languages = torch.zeros_like(phones)
+            bert = torch.zeros(batch_size, batch[0][1].shape[0], max_length, device=device)
+            for row, ((_, phone_seq, tone_seq, lang_seq, _), feature) in enumerate(batch):
+                length = len(phone_seq)
+                phones[row, :length] = torch.LongTensor(phone_seq)
+                tones[row, :length] = torch.LongTensor(tone_seq)
+                languages[row, :length] = torch.LongTensor(lang_seq)
+                bert[row, :, :length] = feature.to(device)
+
+            with torch.no_grad():
+                audio, attn, y_mask, _ = self._net_g.infer(
+                    phones.to(device), torch.LongTensor(lengths).to(device),
+                    torch.full((batch_size,), params.speaker_id, dtype=torch.long, device=device),
+                    tones.to(device), languages.to(device), bert,
+                    style.expand(batch_size, -1), length_scale=params.speed,
+                    sdp_ratio=params.sdp_ratio, noise_scale=params.noise,
+                    noise_scale_w=params.noise_w,
+                )
+            frame_counts = y_mask.sum(dim=(1, 2)).long().tolist()
+            durations = attn.sum(2)[:, 0]
+            for row, length in enumerate(lengths):
+                outputs.append((
+                    audio[row, 0, : frame_counts[row] * hop_length].float().cpu().numpy(),
+                    durations[row, :length].float().cpu().numpy(),
+                ))
+        return outputs
+
     def _synth_with_features_onnx(
         self, phone_seq, tone_seq, lang_seq, ja_bert, style_vec,
         sid, speed, sdp_ratio, noise, noise_w,
@@ -724,15 +789,7 @@ class Speaker:
                 params.speaker_id, params.speed, params.sdp_ratio,
                 params.noise, params.noise_w,
             )
-
-        if params.pitch_scale != 1.0 or params.intonation_scale != 1.0:
-            _, audio = adjust_voice(
-                fs=self._hps.data.sampling_rate,
-                wave=audio,
-                pitch_scale=params.pitch_scale,
-                intonation_scale=params.intonation_scale,
-            )
-        return audio, self._build_timings(phone_seq, durations)
+        return self._finish_sentence(audio, phone_seq, durations, params)
 
     def _build_timings(
         self, phone_ids, durations: Optional[NDArray],
