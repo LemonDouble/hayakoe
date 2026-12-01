@@ -93,11 +93,11 @@ Transformer encoder 構造で、self-attention によって音素が前後の文
 
 概念的に BERT のミニチュアと見ることができます。BERT は単語・文レベル、Text Encoder は音素レベルという違いがあります。
 
-### Duration Predictor (SDP)
+### Duration Predictor (DP · SDP)
 
 各音素を **何フレーム分** 発音するかを予測するモジュールです。「あ」は5フレーム、「い」は4フレームという具合です。
 
-「SDP」は **Stochastic Duration Predictor** の略です。決定的 (deterministic) ではなく確率分布からサンプリングするため、同じ文章でも呼び出すたびに抑揚・速度が少しずつ異なります。
+決定的 (deterministic) な **DP** と、確率分布からサンプリングする **SDP (Stochastic Duration Predictor)** の2種類があり、合成時に `sdp_ratio`（デフォルト 0.2）の比率で両者の予測を混ぜます。SDP の分があるため、同じ文章でも呼び出すたびに抑揚・速度が少しずつ異なります。
 
 HayaKoe はこのモジュールを本来の用途以外に **文境界 pause 予測** にも再利用しています。詳細は [文境界 pause — Duration Predictor](./duration-predictor) で扱います。
 
@@ -131,7 +131,7 @@ Synthesizer の最後のモジュールです。Flow が生成した latent ベ�
 
 Style-Bert-VITS2 系列特有の構成要素で、話者別 safetensors とともに `style_vectors.npy` で提供されます。
 
-HayaKoe は現在簡素化のため **Neutral スタイルのみ** を使用します。多様なスタイル選択のサポートは今後改善予定です。
+HayaKoe では `generate(style="Happy")` のように `style` 引数でスタイルを選びます（デフォルト値 `Neutral`）。話者が対応しているスタイル一覧は `list(speaker.styles)` で確認できます。
 
 ### Prosody（韻律）
 

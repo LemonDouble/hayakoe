@@ -43,7 +43,7 @@ uv run poe preprocess
 
 ```text
 ERROR:    [Errno 98] error while attempting to bind on address
-('0.0.0.0', 8000): address already in use
+('127.0.0.1', 8000): address already in use
 ```
 
 `--port` オプションで空いている別のポートを指定して再実行してください（例：8123）。
@@ -194,7 +194,15 @@ Whisper モデルで書き起こした結果を `transcription.json` に保存�
 
 ## データセット生成
 
-すべての動画のレビューが完了するとダッシュボードで **データセット生成** ボタンが有効になります。
+レビューが終わった動画がひとつでもあれば、ダッシュボードの **データセット生成** ボタンが有効になります。
+
+ただし、書き起こし結果（`transcription.json`）がある動画はレビューの有無にかかわらずすべてデータセットに含まれるため、すべての動画のレビューを終えてから押してください。
+
+::: info データセットを再生成すると
+話者別のオーディオ（`audio/`）とリストファイル（`esd.list`、`train.list`、`val.list`）だけを新たに作成します。
+
+同じディレクトリの学習チェックポイント（`training/`）、エクスポートしたモデル（`exports/`）、ONNX ファイルはそのまま残ります。データが大きく変わった場合は、既存のチェックポイントから継続学習せず、最初から学習し直してください。
+:::
 
 `val_ratio` の値を1つ指定するだけで学習用データセットが自動的に作成されます（デフォルト 0.1）。
 
@@ -218,8 +226,7 @@ data/dataset/<speaker>/
 ├── esd.list                        # <abspath>|<speaker>|JP|<text>
 ├── train.list                      # esd.list の (1 - val_ratio) ランダム分割 (seed 42)
 ├── val.list                        # esd.list の val_ratio ランダム分割
-└── sbv2_data/
-    └── config.json                 # SBV2 JP-Extra デフォルト設定
+└── config.json                     # SBV2 JP-Extra デフォルト設定
 ```
 
 `config.json` の主なデフォルト値：

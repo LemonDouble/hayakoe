@@ -41,7 +41,7 @@ GUI で作成したデータセットを受けて学習からデプロイまで�
 - **前処理（Preprocessing, 自動）** — 学習に必要な G2P、BERT 埋め込み、スタイルベクトルを事前計算します。
 - **学習（Training, 自動）** — 事前学習済みデータをベースに、準備したデータをファインチューニングします。
 - **品質レポート（Quality Report, 自動）** — 学習途中で保存したモデルで音声を一括推論し、どのモデルが最も良い音を出すか確認します。
-- **デプロイ（Publish, 自動）** — ONNX（推論に最適化されたモデル）変換から HuggingFace / S3 / ローカルへのモデルダウンロードまで行います。
+- **デプロイ（Publish, 自動）** — ONNX（推論に最適化されたモデル）変換から HuggingFace / S3 / ローカルへのアップロードまで行います。
 
 2つのツールは同じ `data/` フォルダを共有するため、GUI で作ったデータセットが CLI に自動的に認識されます。
 
@@ -148,7 +148,7 @@ uv sync
 
 前処理 GUI と学習 CLI に必要なライブラリ（FastAPI、Whisper、audio-separator、torchaudio など）が一括でインストールされます。
 
-### 4. GPU（CUDA）PyTorch のインストール
+### 4. GPU（CUDA）ドライバの確認
 
 データ準備(①)・学習(②)のステップは内部で ML モデルを実行するため NVIDIA GPU が必須です。
 
@@ -176,19 +176,30 @@ nvidia-smi
 
 出力1行目右側の `CUDA Version` がお使いのドライバがサポートする **最大 CUDA バージョン** です（上記の例では 13.0）。
 
-それ以下のバージョンの PyTorch ビルドを選んでインストールしてください（以下の例は CUDA 12.6 基準）。
+PyTorch は3ステップ目の `uv sync` で既にインストールされています。リポジトリの lock ファイルで固定された PyTorch 2.11（CUDA 13.0 ビルド）がインストールされるため、ここに表示される `CUDA Version` が **13.0 以上** である必要があります。それより低い場合は NVIDIA ドライバを更新してください。
 
-```bash
-uv pip install torch --index-url https://download.pytorch.org/whl/cu126
-```
-
-他の CUDA バージョンを使う場合は `cu126` の部分をお使いの環境に合ったバージョン（`cu118`、`cu121`、`cu124`、`cu128` など）に置き換えてください。
+::: warning `uv pip install torch` で別の CUDA ビルドを入れないでください
+`uv run` は実行のたびに環境を lock ファイルに合わせるため、手動でインストールした PyTorch が lock のバージョンに戻ってしまいます。
+:::
 
 インストール確認：
 
 ```bash
 uv run python -c "import torch; print(torch.cuda.is_available())"
 # True が出れば OK
+```
+
+### 5. 前処理 GUI フロントエンドのビルド
+
+前処理 GUI の画面（React）はビルド成果物がリポジトリに含まれていません。ビルドしないと `http://localhost:8000` にアクセスしたときに 404 になります。
+
+[Node.js](https://nodejs.org/) と [pnpm](https://pnpm.io/installation) が必要です。
+
+```bash
+cd dev-tools/preprocess/frontend
+pnpm install
+pnpm build   # 成果物は dev-tools/preprocess/static/ に生成されます
+cd -
 ```
 
 ここまで完了したら以下の [各ステップ詳細](#各ステップ詳細) の順番に従って進めてください。

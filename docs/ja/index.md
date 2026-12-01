@@ -21,19 +21,19 @@ hero:
 
 features:
   - title: CPU リアルタイム推論
-    details: "ONNX 最適化により Style-Bert-VITS2 比で短いテキストは1.5倍、長いテキストは3.3倍速い CPU 単独推論。<br>GPU では PyTorch でさらに高速化されます。"
+    details: "ONNX 最適化により Style-Bert-VITS2 比でテキストの長さに応じて1.3〜3.2倍速い CPU 単独推論。<br>GPU では PyTorch でさらに高速化されます。"
     link: /ja/deep-dive/onnx-optimization
     linkText: どうやったのか
   - title: AMD64・ARM64 どこでも
     details: "x86_64・aarch64 Linux どちらも同じコマンドひとつでインストール。<br>Raspberry Pi のような ARM ボードでも CPU 推論がそのまま動きます。"
     link: /ja/quickstart/benchmark#ラズベリーパイ-4b-ではどうか
     linkText: ラズベリーパイ ベンチマーク
-  - title: メモリ 47% 削減
-    details: "BERT Q8 量子化により PyTorch 比で RAM 47% 削減。<br>CPU モード約 2.0 GB RAM、GPU モード約 1.7 GB VRAM。"
+  - title: メモリ 82% 削減
+    details: "Style-Bert-VITS2 比で CPU RAM 82%、GPU VRAM 70% 削減。<br>1話者あたり CPU モード約 1.4 GB RAM、GPU モード約 1.7 GB VRAM。"
     link: /ja/deep-dive/onnx-optimization
     linkText: どうやったのか
   - title: 多話者でも軽量
-    details: "BERT を全話者で共有する構造。<br>話者を1人追加しても RAM は ~300 MB 増えるだけです。"
+    details: "BERT を全話者で共有する構造。<br>話者を1人追加しても RAM は約 330 MB 増えるだけです。"
     link: /ja/deploy/fastapi
     linkText: 多話者サービング
   - title: 文単位ストリーミング

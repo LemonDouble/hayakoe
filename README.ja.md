@@ -14,12 +14,12 @@
 
 ## 特徴
 
-- **ONNX最適化** — CPUリアルタイム推論（PyTorch比1.6倍高速化、47% RAM削減）
+- **ONNX最適化** — CPUリアルタイム推論（オリジナルのStyle-Bert-VITS2比1.3〜3.2倍高速、RAM 82%削減）
 - **torch不要** — CPU推論時はPyTorchなしで動作（軽量インストール）
 - **簡潔なAPI** — チェイニング1行 `TTS().load(...).prepare()`
 - **ソースプラグ型** — HuggingFace / S3 / ローカルパスを混在利用可能
 - **Thread-safe** — シングルトンサービング（FastAPIなど）で同期/非同期の両方に対応
-- **JP-Extraモデル** — Style-Bert-VITS2 JP-Extra (v2.7.0), DeBERTa JP
+- **JP-Extraモデル** — Style-Bert-VITS2 JP-Extra, DeBERTa JP
 - **英語→カタカナ自動変換** — 22万エントリの外来語辞書ルックアップ（依存なし）
 
 ## インストール
@@ -156,6 +156,7 @@ audio = speaker.generate(
 `astream()` を呼び出してください（非同期バージョンは自動的に別スレッドにオフロード）。
 
 ```python
+from contextlib import asynccontextmanager
 from enum import Enum
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import Response, StreamingResponse
@@ -167,15 +168,16 @@ class SpeakerName(str, Enum):
     F1 = "jvnv-F1-jp"
     M1 = "jvnv-M1-jp"
 
-app = FastAPI()
-
-@app.on_event("startup")
-def _load_tts() -> None:
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     tts = TTS(device="cuda")
     for name in SPEAKERS:
         tts.load(name)
     tts.prepare(warmup=True, compile=True)  # 話者materialize + BERT compile + ウォームアップ
     app.state.tts = tts
+    yield
+
+app = FastAPI(lifespan=lifespan)
 
 def get_speaker(name: SpeakerName, request: Request) -> Speaker:
     return request.app.state.tts.speakers[name.value]
@@ -206,8 +208,8 @@ CMD ["python", "server.py"]
 ```
 
 キャッシュルートはデフォルトで `$CWD/hayakoe_cache` であり、`HAYAKOE_CACHE` 環境変数または
-`TTS(cache_dir=...)` で上書きできます。HuggingFace / S3 / ローカルソースは
-すべて同じルート配下に保存されます。
+`TTS(cache_dir=...)` で上書きできます。HuggingFace / S3 ソースはこのルート
+配下にダウンロードされ、ローカルソースはコピーせず元のパスをそのまま読み込みます。
 
 | メソッド | 役割 | GPU必要 | 用途 |
 |----------|------|---------|------|
@@ -247,7 +249,7 @@ tts = TTS().load("jvnv-F1-jp").prepare()
 # 読みのみ登録（アクセントは平板）
 tts.add_word(surface="担々麺", reading="タンタンメン")
 
-# アクセント位置も指定（3番目のモーラでピッチ下降）
+# アクセント位置も指定（3番目のモーラの後でピッチ下降）
 tts.add_word(surface="担々麺", reading="タンタンメン", accent=3)
 ```
 
@@ -296,7 +298,7 @@ uv run poe cli
 - コード: AGPL-3.0（オリジナルのStyle-Bert-VITS2）
 - ユーザー辞書モジュール (`user_dict`): LGPL-3.0（[VOICEVOX ENGINE](https://github.com/VOICEVOX/voicevox_engine) 由来）
 - JVNV音声モデル: CC BY-SA 4.0 ([JVNV Corpus](https://sites.google.com/site/shinnosuketakamichi/research-topics/jvnv_corpus))
-- 事前学習モデル (DeBERTa): MIT
+- 事前学習モデル (DeBERTa): CC BY-SA 4.0 ([ku-nlp/deberta-v2-large-japanese-char-wwm](https://huggingface.co/ku-nlp/deberta-v2-large-japanese-char-wwm))
 - 英語→カタカナ辞書データ: GPL-3.0 ([loanwords_gairaigo](https://github.com/jamesohortle/loanwords_gairaigo))
 
 ライセンス全文は [LICENSE](./LICENSE)・[LGPL_LICENSE](./LGPL_LICENSE)・[GPL_LICENSE](./GPL_LICENSE) にあり、配布パッケージ（wheel）の `hayakoe-*.dist-info/licenses/` にも同梱されます。

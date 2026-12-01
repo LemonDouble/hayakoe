@@ -2,7 +2,7 @@
 
 学習が完了すると `<dataset>/exports/<model_name>/` 以下に最終モデルファイルが集まっています。
 
-このフォルダを **HuggingFace Hub / S3 / ローカルフォルダ** のいずれかにアップロードし、他のマシンから `TTS().load("my_name")` の1行で再ダウンロードして使えるようにするのが `cli publish` の役割です。
+このフォルダを **HuggingFace Hub / S3 / ローカルフォルダ** のいずれかにアップロードし、他のマシンから `TTS().load("my_name", source="hf://me/my-voices")` の1行で再ダウンロードして使えるようにするのが `cli publish` の役割です。
 
 手動で HF CLI・S3 CLI を操作しリポジトリ構造を覚えてアップロード検証までする過程を、ひとつのインタラクティブフローにまとめてあります。
 
@@ -59,7 +59,7 @@ CPU + GPU (推奨)  — 両環境にデプロイ
 ## 3. チェックポイントと話者名
 
 - チェックポイントが1個なら自動選択、複数あれば選びます（通常 [③ 品質レポート](/ja/training/quality-check) で選んだもの）。
-- **話者名** はランタイムで `TTS().load("my_name")` するときに使う識別子です。簡潔で小文字-ハイフンスタイルを推奨します（例：`tsukuyomi`）。
+- **話者名** はランタイムで `TTS().load("my_name", source=...)` するときに使う識別子です。簡潔で小文字-ハイフンスタイルを推奨します（例：`tsukuyomi`）。
 
 ## 4. 送信先選択
 
@@ -81,14 +81,18 @@ CPU + GPU (推奨)  — 両環境にデプロイ
 保存される `.env` 例：
 
 ```env
-HF_TOKEN=hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   # write 権限 HuggingFace アクセストークン
-HAYAKOE_HF_REPO=lemondouble/hayakoe-voices       # 話者ファイルがアップロードされる HF リポ (org/repo 形式)
+# write 権限 HuggingFace アクセストークン
+HF_TOKEN="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+# 話者ファイルがアップロードされる HF リポ (org/repo 形式)
+HAYAKOE_HF_REPO="lemondouble/hayakoe-voices"
 ```
 :::
 
 ### AWS S3
 
 バケット名（+ オプションの prefix）と AWS 認証情報（`AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`）を入力します。エンドポイント URL は空欄で構いません。
+
+S3 アップロードには `boto3` が必要ですが、`uv sync` だけではインストールされません。S3・S3 互換ストレージを使う場合は `uv sync --extra s3` でインストールしてください。
 
 ### S3 互換ストレージ（R2、MinIO など）
 
@@ -103,23 +107,28 @@ Cloudflare R2、MinIO、Wasabi のような S3 互換ストレージを使う場
 **AWS S3**
 
 ```env
-HAYAKOE_S3_BUCKET=my-tts-bucket                # 話者ファイルがアップロードされる S3 バケット名
-HAYAKOE_S3_PREFIX=hayakoe-voices               # バケット内のパス prefix（空欄ならバケットルート）
-AWS_ACCESS_KEY_ID=<your_access_key_here>       # AWS アクセスキー ID
-AWS_SECRET_ACCESS_KEY=<your_secret_key_here>   # AWS シークレットアクセスキー
-AWS_REGION=ap-northeast-2                      # S3 リージョン（例はソウル）
+# バケット名とバケット内のパス prefix（prefix を空欄にするとバケットルート）
+HAYAKOE_S3_BUCKET="my-tts-bucket"
+HAYAKOE_S3_PREFIX="hayakoe-voices"
+AWS_ACCESS_KEY_ID="<your_access_key_here>"
+AWS_SECRET_ACCESS_KEY="<your_secret_key_here>"
+# S3 リージョン（例はソウル）
+AWS_REGION="ap-northeast-2"
 # AWS_ENDPOINT_URL_S3 は空欄（AWS S3 は自動決定）
 ```
 
 **S3 互換（Cloudflare R2）**
 
 ```env
-HAYAKOE_S3_BUCKET=my-tts-bucket                                 # アップロードされる R2 バケット名
-HAYAKOE_S3_PREFIX=hayakoe-voices                                # バケット内のパス prefix（空欄ならバケットルート）
-AWS_ACCESS_KEY_ID=<your_access_key_here>                        # R2 ダッシュボードで発行した Access Key ID
-AWS_SECRET_ACCESS_KEY=<your_secret_key_here>                    # R2 Secret Access Key
-AWS_REGION=auto                                                 # R2 は常に auto
-AWS_ENDPOINT_URL_S3=https://abc123def.r2.cloudflarestorage.com  # R2 エンドポイント（アカウント別固有）
+HAYAKOE_S3_BUCKET="my-tts-bucket"
+HAYAKOE_S3_PREFIX="hayakoe-voices"
+# R2 ダッシュボードで発行したキー
+AWS_ACCESS_KEY_ID="<your_access_key_here>"
+AWS_SECRET_ACCESS_KEY="<your_secret_key_here>"
+# R2 は常に auto
+AWS_REGION="auto"
+# R2 エンドポイント（アカウント別固有）
+AWS_ENDPOINT_URL_S3="https://abc123def.r2.cloudflarestorage.com"
 ```
 :::
 
@@ -129,7 +138,8 @@ AWS_ENDPOINT_URL_S3=https://abc123def.r2.cloudflarestorage.com  # R2 エンド�
 
 ::: details 保存される環境変数の例
 ```env
-HAYAKOE_LOCAL_PATH=/srv/hayakoe-voices   # 話者ファイルをコピーするローカルディレクトリパス
+# 話者ファイルをコピーするローカルディレクトリパス
+HAYAKOE_LOCAL_PATH="/srv/hayakoe-voices"
 ```
 :::
 
@@ -155,12 +165,12 @@ HAYAKOE_LOCAL_PATH=/srv/hayakoe-voices   # 話者ファイルをコピーする�
             └── duration_predictor.onnx
 ```
 
-BERT モデルも `pytorch/bert/` と `onnx/bert/` 以下に共有位置として一緒にアップロードされます。ランタイムは話者別ファイルと共通 BERT を同じキャッシュルールでダウンロードします。
+BERT モデルはアップロードされません。ランタイムは BERT をデフォルトで公式リポ（`hf://lemondouble/hayakoe`）からダウンロードし、`TTS(bert_source=...)` で変更できます。
 :::
 
 ## 6. ONNX export（自動）
 
-CPU バックエンド（`CPU (ONNX)` ・ `CPU + GPU`）を選ぶと、アップロード直前に PyTorch チェックポイントを ONNX に自動変換します。別途の `cli export` コマンドはありません。
+CPU バックエンド（`CPU (ONNX)` ・ `CPU + GPU`）を選ぶと、アップロード直前に PyTorch チェックポイントを ONNX に自動変換します。アップロードせずに ONNX だけを作りたい場合は `uv run poe cli export <チェックポイント.safetensors> <出力ディレクトリ>` を使ってください。
 
 変換結果は `<dataset>/onnx/` にキャッシュされ、同じチェックポイントを再度 publish するときは再利用されます。強制的に再変換したい場合はこのフォルダを削除して publish をやり直してください。
 

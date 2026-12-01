@@ -9,7 +9,7 @@ HayaKoe の推奨運用パターンは **Docker イメージひとつにモデ�
 これのために2つを提供します。
 
 1. **`TTS.pre_download(device=...)`** — 初期化なしにキャッシュだけを埋めるメソッド。GPU がないビルド環境でも成功します。
-2. **共有キャッシュルート** — HF・S3・ローカルソースがすべて同じディレクトリ（`$HAYAKOE_CACHE`）を使います。ビルドステージで埋めたキャッシュをランタイムステージがそのまま使います。
+2. **共有キャッシュルート** — HF・S3 ソースは同じディレクトリ（`$HAYAKOE_CACHE`）にダウンロードされます。ビルドステージで埋めたキャッシュをランタイムステージがそのまま使います。ローカルソースはキャッシュにコピーされないため、元のパスをランタイムイメージにも含める必要があります。
 
 ## Dockerfile 例（GPU）
 
@@ -42,7 +42,7 @@ tts.pre_download(device='cuda')"
 FROM python:${PYTHON_VERSION}-slim-bookworm AS prod
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ffmpeg libsm6 libxext6 x264 gcc \
+        gcc \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /server
@@ -185,7 +185,7 @@ jobs:
 :::
 
 ::: details GHCR 以外のレジストリにアップロードする
-- **Docker Hub** — `docker/login-action@v3` の `registry` を空にし `username` / `password` を自分のアカウントに。タグは `<user>/<image>:<tag>` 形式。
+- **Docker Hub** — `docker/login-action@v4` の `registry` を空にし `username` / `password` を自分のアカウントに。タグは `<user>/<image>:<tag>` 形式。
 - **プライベート OCI レジストリ** — `docker/build-push-action` の代わりに `docker buildx build --output type=oci,dest=/tmp/image.tar` で OCI archive をまず生成し、[`skopeo`](https://github.com/containers/skopeo) で最終送信先にコピーするパターンがクリーンです。マルチレジストリプッシュ・署名・レプリケーションが自由になります。
 :::
 
@@ -194,7 +194,7 @@ jobs:
 ::: details キャッシュパスに関する注意点
 - デフォルトのキャッシュルートは `$CWD/hayakoe_cache` です。コンテナ内で作業ディレクトリが変わるとキャッシュを見つけられない場合があります。
 - **必ず `HAYAKOE_CACHE` env または `TTS(cache_dir=...)` で絶対パスを固定** してください。
-- HF・S3・ローカルソースすべて同じルート以下に保存されるため、ひとつのパスだけ管理すれば済みます。
+- HF・S3 ソースはすべて同じルート以下に保存されるため、ひとつのパスだけ管理すれば済みます。ローカルソースは元のパスをそのまま読み込みます。
 :::
 
 ::: details 多話者イメージ

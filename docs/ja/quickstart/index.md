@@ -37,8 +37,6 @@
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_a  —  ささやきA" src="/hayakoe/samples/hello_amitaro_sasayaki_a.wav" />
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_b  —  ささやきB" src="/hayakoe/samples/hello_amitaro_sasayaki_b.wav" />
 
-::: info 自前話者の学習は準備中
-録音を用意して自前の話者を学習させるガイドは別途整理中です。
-
-準備が整い次第 [自前話者の学習](/ja/training/) セクションに掲載します。
+::: info 自前話者の学習
+録音から自前の話者を学習させる方法は [自前話者の学習](/ja/training/) セクションで扱います。
 :::

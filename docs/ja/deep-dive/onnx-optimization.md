@@ -2,9 +2,9 @@
 
 オリジナル Style-Bert-VITS2 は PyTorch ベースのため CPU 単独でのリアルタイム推論が困難でした。
 
-HayaKoe は **BERT を Q8 量子化 ONNX に、Synthesizer を FP32 ONNX に** エクスポートし ONNX Runtime 上で実行することで、CPU 推論速度を **テキスト長に応じて 1.5x ~ 3.3x まで向上** させました。
+HayaKoe は **BERT を Q8 量子化 ONNX に、Synthesizer を FP32 ONNX に** エクスポートし ONNX Runtime 上で実行することで、CPU 推論速度を **テキスト長に応じて 1.3x ~ 3.2x 向上** させました。
 
-同時に1話者ロード時の RAM 使用量を **5,122 MB → 2,346 MB (-54%)** に削減しました。
+同時に1話者推論時の Peak RAM を **7,737 MB → 1,385 MB (-82%)** に削減しました。
 
 同一経路のおかげで **x86_64 だけでなく aarch64（Raspberry Pi 等）でも同じコードで動作** します。
 
@@ -12,8 +12,8 @@ HayaKoe は **BERT を Q8 量子化 ONNX に、Synthesizer を FP32 ONNX に** �
 
 オリジナル SBV2（CPU, PyTorch FP32）には2つの課題がありました。
 
-- **速度** — テキストが長くなるほど推論時間が急激に増加します。short（1.7 s 分量）では倍速 1.52x 水準ですが、xlong（38.5 s 分量）では推論 35.3 秒・倍速 1.09x とリアルタイムをかろうじて追いかける水準まで落ちます。
-- **メモリ** — 1話者推論時の Peak メモリ約 5 GB 以上は負担の大きい規模です。
+- **速度** — テキストが長くなるほど推論時間がオーディオ長より急激に増加します。short（1.5 s 分量）では倍速 1.54x 水準ですが、xlong（約 43 s 分量）では推論 32.5 秒・倍速 1.34x まで落ちます。
+- **メモリ** — 1話者推論時の Peak メモリ約 7.7 GB は負担の大きい規模です。
 
 ## 分析
 
@@ -38,7 +38,7 @@ ONNX Runtime はモデルをロードする際に [グラフレベル最適化](
 
 結論として、推論に最適化された数学的に同一の演算を再構成してより高速に推論できるようにしてくれます。
 
-Synthesizer はパラメータが 63 M と小さく量子化のメモリ利得が限定的で、Flow レイヤー（`rational_quadratic_spline`）が FP16 以下で数値的に不安定なため量子化対象から除外しました。代わりに ONNX にエクスポートしてグラフ最適化の利得を確保しました。
+Synthesizer はパラメータが 63 M と小さく量子化のメモリ利得が限定的で、FP16 では Flow レイヤー（`rational_quadratic_spline`）が数値的に不安定であり、INT8 は Conv1d 中心の構造のため dynamic quantization がほとんど適用されないので、量子化対象から除外しました。代わりに ONNX にエクスポートしてグラフ最適化の利得を確保しました。
 
 ### BERT 最適化
 
@@ -93,7 +93,8 @@ PyTorch FP32 CPU での実測結果です（5回平均）。
 
 Synthesizer は量子化の代わりに **ONNX 変換のみ** を適用しました。
 
-- VITS の Flow レイヤー（`rational_quadratic_spline`）が FP16 以下で浮動小数点誤差による assertion error を引き起こし量子化が不可能です。
+- FP16: VITS の Flow レイヤー（`rational_quadratic_spline`）が浮動小数点誤差による assertion error を引き起こします。
+- INT8: Conv1d 中心の構造のため dynamic quantization がほとんど適用されません（Q8 でエクスポートしてもファイルサイズが FP32 とほぼ同じです）。
 - パラメータ数が 63 M と小さく量子化のメモリ利得も限定的です。
 
 代わりに ONNX Runtime に変換して先述のグラフレベル最適化（kernel fusion・constant folding・不要ノード除去）を Synthesizer にも同様に適用しました。
@@ -110,18 +111,18 @@ BERT 量子化と Synthesizer グラフ最適化はすべて ONNX Runtime 上で
 
 倍速 はオーディオ長 / 推論時間（値が大きいほど速い）。
 
-| 構成 | short (1.7 s) | medium (7.6 s) | long (10.7 s) | xlong (38.5 s) |
+| 構成 | short (1.5 s) | medium (8 s) | long (15 s) | xlong (43 s) |
 |---|---|---|---|---|
-| SBV2 PyTorch FP32 | 1.52x | 2.27x | 2.16x | 1.09x |
-| SBV2 ONNX FP32 | 1.76x | 3.09x | 3.26x | 2.75x |
-| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2.50x** | **3.35x** | **3.33x** | **3.60x** |
+| SBV2 PyTorch FP32 | 1.54x | 2.36x | 1.87x | 1.34x |
+| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2.26x** | **3.15x** | **3.99x** | **4.26x** |
 
-PyTorch FP32 比での速度向上は **テキスト長に応じて 1.5x ~ 3.3x** です。
+PyTorch FP32 比での速度向上は **テキスト長に応じて 1.3x ~ 3.2x** です。
 
-### メモリ（1話者ロード基準）
+計測スクリプトは [`docs/benchmarks/compare/run.py`](https://github.com/LemonDouble/hayakoe/blob/main/docs/benchmarks/compare/run.py) で、オリジナルは PyPI の `style-bert-vits2` 2.5.0 を同じ話者（`jvnv-F1-jp`）・同じテキストで実行しました（Ryzen 9 3950X・RTX 3080、5 回の中央値）。
+
+### メモリ（1話者推論 Peak）
 
 | 構成 | RAM |
 |---|---|
-| SBV2 PyTorch FP32 | 5,122 MB |
-| SBV2 ONNX FP32 | 2,967 MB |
-| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2,346 MB**（-54%） |
+| SBV2 PyTorch FP32 | 7,737 MB |
+| **HayaKoe (Q8 BERT + FP32 ONNX)** | **1,385 MB**（-82%） |

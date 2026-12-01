@@ -10,7 +10,7 @@
 
 `generate()` は話速・ピッチ・抑揚・変動性を調整できるキーワード引数を6つ受け付けます。
 
-すべて省略可能で、何も渡さなければ学習済みのデフォルト値で合成されます。
+すべて省略可能で、何も渡さなければ以下に記載したデフォルト値で合成されます。
 
 以下のサンプルはすべて同じ文章（「今日はどんな国に辿り着くのでしょうか。新しい出会いが楽しみです。」）を `tsukuyomi_chan` 話者で、該当パラメータのみを変えて生成した結果です。
 
@@ -184,3 +184,31 @@ speaker.generate(text, sdp_ratio=0.0)   # 常に同じ
 ほとんどの場合はデフォルト値（`0.6`、`0.8`）のままが最も自然です。
 
 「揺れが気になる」と思ったら該当側のノイズを少し下げてみて、「機械的すぎる」と思ったら少し上げてみる、という使い方をすればよいでしょう。
+
+## スタイル — `style` / `style_weight`
+
+`style` で感情スタイルを選び、`style_weight` でそのスタイルをどれだけ強く適用するかを決めます。
+
+```python
+print(list(speaker.styles))  # 話者が対応しているスタイル一覧
+
+speaker.generate("本当に嬉しいです。", style="Happy", style_weight=0.5)
+```
+
+- `style` のデフォルト値は `"Neutral"` です。公式話者のうち JVNV の4名（`jvnv-*`）は7つのスタイル（Neutral・Happy・Sad・Angry・Fear・Surprise・Disgust）を、それ以外は Neutral ひとつだけを提供します。
+- `style_weight` のデフォルト値は `1.0` です。`0.0` なら話者の平均（Neutral）スタイル、`1.0` なら選んだスタイルをそのまま適用し、その間の値は両者を混ぜます。
+
+## 音素タイミング — `with_timing`
+
+リップシンクのように「どの音素がいつ発音されるか」が必要なら `with_timing=True` を渡します。`generate()` でのみ対応しています。
+
+```python
+audio = speaker.generate("こんにちは。", with_timing=True)
+
+for timing in audio.timings:
+    print(timing.phoneme, timing.start, timing.end)  # 秒単位
+```
+
+- `audio.timings` は `PhonemeTiming(phoneme, start, duration)` のリストで、合成に実際に使われた長さをそのまま使うため、オーディオと正確に一致します。
+- `phoneme` は OpenJTalk の音素記号（`a`、`k`、`N` など）で、`_` は音素の間に挟み込まれる blank です。口の形だけが必要なら母音（`a i u e o`）だけを選んで使えば十分です。
+- 公式話者は CPU・GPU バックエンドの両方に対応しています。自分で export した ONNX 話者は `durations` 出力を含めてエクスポートした場合にのみ動作し、そうでなければ `RuntimeError` が発生します。
