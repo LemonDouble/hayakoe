@@ -44,6 +44,9 @@ class UserDictWord(BaseModel):
 
     @validator("surface")
     def convert_to_zenkaku(cls, surface):
+        # 빈 표기나 줄바꿈은 사전 CSV 행을 깨뜨려 mecab 사전 컴파일이 segfault 로 죽는다.
+        if not surface or "\n" in surface or "\r" in surface:
+            raise ValueError("표기는 비어 있거나 줄바꿈을 포함할 수 없습니다.")
         return surface.translate(
             str.maketrans(
                 "".join(chr(0x21 + i) for i in range(94)),
