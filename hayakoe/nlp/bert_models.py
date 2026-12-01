@@ -9,18 +9,19 @@ import gc
 import time
 from typing import TYPE_CHECKING, Optional
 
-from transformers import AutoModelForMaskedLM, AutoTokenizer, PreTrainedModel
+# AutoTokenizer·AutoModel 은 import 만으로 torch 를 끌어와 CPU(ONNX) 경로의 메모리를 크게 늘린다.
+from transformers import BertJapaneseTokenizer
 
 from hayakoe.constants import HF_REPO
 from hayakoe.logging import logger
 
 
 if TYPE_CHECKING:
-    from transformers import PreTrainedTokenizer, PreTrainedTokenizerFast
+    from transformers import PreTrainedModel
 
 
 _loaded_model: Optional[PreTrainedModel] = None
-_loaded_tokenizer: Optional[PreTrainedTokenizer | PreTrainedTokenizerFast] = None
+_loaded_tokenizer: Optional[BertJapaneseTokenizer] = None
 
 
 def load_model(
@@ -39,6 +40,8 @@ def load_model(
     if pretrained_model_name_or_path is None:
         kwargs["subfolder"] = "pytorch/bert/fp32"
 
+    from transformers import AutoModelForMaskedLM
+
     _loaded_model = AutoModelForMaskedLM.from_pretrained(source, **kwargs)
 
     if device:
@@ -53,18 +56,18 @@ def load_model(
 def load_tokenizer(
     pretrained_model_name_or_path: Optional[str] = None,
     cache_dir: Optional[str] = None,
-) -> PreTrainedTokenizer | PreTrainedTokenizerFast:
+) -> BertJapaneseTokenizer:
     global _loaded_tokenizer
 
     if _loaded_tokenizer is not None:
         return _loaded_tokenizer
 
     source = pretrained_model_name_or_path or HF_REPO
-    kwargs: dict = {"cache_dir": cache_dir, "use_fast": True}
+    kwargs: dict = {"cache_dir": cache_dir}
     if pretrained_model_name_or_path is None:
         kwargs["subfolder"] = "bert/tokenizer"
 
-    _loaded_tokenizer = AutoTokenizer.from_pretrained(source, **kwargs)
+    _loaded_tokenizer = BertJapaneseTokenizer.from_pretrained(source, **kwargs)
     logger.info(f"Loaded JP BERT tokenizer from {source}")
     return _loaded_tokenizer
 
