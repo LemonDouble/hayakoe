@@ -17,6 +17,7 @@ from hayakoe.logging import logger
 
 
 if TYPE_CHECKING:
+    import torch
     from transformers import PreTrainedModel
 
 
@@ -88,12 +89,28 @@ def transfer_model(device: str) -> None:
     if _loaded_model is None:
         raise ValueError("JP BERT model is not loaded.")
 
-    current_device = str(_loaded_model.device)
-    if current_device.startswith(device):
+    current_device = _loaded_model.device
+    if current_device == resolve_device(device):
         return
 
     _loaded_model.to(device)  # type: ignore
     logger.info(f"Transferred JP BERT model from {current_device} to {device}")
+
+
+def model_device() -> "torch.device":
+    if _loaded_model is None:
+        raise ValueError("JP BERT model is not loaded.")
+    return _loaded_model.device
+
+
+def resolve_device(device: str) -> "torch.device":
+    """``"cuda"`` 처럼 번호 없는 장치를 현재 GPU 번호로 채워 비교할 수 있게 한다."""
+    import torch
+
+    resolved = torch.device(device)
+    if resolved.type == "cuda" and resolved.index is None:
+        resolved = torch.device("cuda", torch.cuda.current_device())
+    return resolved
 
 
 def compile_model() -> None:

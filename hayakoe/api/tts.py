@@ -329,13 +329,20 @@ class TTS:
             self._bert_session = create_cpu_session(onnx_path, self._cpu_threads)
         else:
             model_dir = self._bert_source.fetch(_BERT_PREFIX["pytorch"])
-            if bert_models.is_model_loaded():
-                bert_models.transfer_model(self._device)
-            else:
+            if not bert_models.is_model_loaded():
                 bert_models.load_model(
                     pretrained_model_name_or_path=str(model_dir),
                     device=self._device,
                 )
+                return
+            # BERT 는 프로세스 전역 싱글턴이라, 다른 GPU 로 옮기면 그 GPU 를 쓰던 TTS 가 깨진다.
+            current = bert_models.model_device()
+            if current.type == "cuda" and current != bert_models.resolve_device(self._device):
+                raise RuntimeError(
+                    f"BERT 가 이미 {current} 에 올라가 있습니다. 한 프로세스에서는 GPU 하나만 "
+                    "쓸 수 있으니, GPU 마다 프로세스를 따로 띄우세요."
+                )
+            bert_models.transfer_model(self._device)
 
     def _materialize_speaker(self, name: str, source: Source) -> None:
         from hayakoe.api.speaker import Speaker
