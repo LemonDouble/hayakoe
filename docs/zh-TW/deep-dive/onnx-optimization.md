@@ -2,9 +2,9 @@
 
 原版 Style-Bert-VITS2 基於 PyTorch,僅用 CPU 難以即時推論。
 
-HayaKoe 將 **BERT 匯出為 Q8 量化 ONNX,Synthesizer 匯出為 FP32 ONNX** 並在 ONNX Runtime 上執行,將 CPU 推論速度 **按文本長度提升了 1.5x ~ 3.3x**。
+HayaKoe 將 **BERT 匯出為 Q8 量化 ONNX,Synthesizer 匯出為 FP32 ONNX** 並在 ONNX Runtime 上執行,將 CPU 推論速度 **按文本長度提升了 1.3x ~ 3.2x**。
 
-同時將 1 說話人載入時的 RAM 使用量從 **5,122 MB 降至 2,346 MB (-54%)**。
+同時將 1 說話人推論時的 Peak RAM 從 **7,737 MB 降至 1,385 MB (-82%)**。
 
 得益於同一路徑,**不僅 x86_64,aarch64 (Raspberry Pi 等) 也能用相同程式碼執行**。
 
@@ -12,8 +12,8 @@ HayaKoe 將 **BERT 匯出為 Q8 量化 ONNX,Synthesizer 匯出為 FP32 ONNX** �
 
 原版 SBV2 (CPU, PyTorch FP32) 有兩個不足。
 
-- **速度** — 文本越長推論時間指數級增長。short (1.7 s 音訊) 倍速 1.52x,而 xlong (38.5 s 音訊) 推論 35.3 秒·倍速 1.09x,勉強跟上即時。
-- **記憶體** — 單說話人推論 Peak 記憶體約 5 GB 以上,負擔較重。
+- **速度** — 文本越長,推論時間比音訊時長增長得更陡。short (1.5 s 音訊) 倍速 1.54x,而 xlong (約 43 s 音訊) 推論 32.5 秒·倍速降至 1.34x。
+- **記憶體** — 單說話人推論 Peak 記憶體約 7.7 GB,負擔較重。
 
 ## 分析
 
@@ -38,7 +38,7 @@ ONNX Runtime 在載入模型時自動套用 [圖級最佳化](https://onnxruntim
 
 總之,重構為數學上等價但推論更最佳化的運算。
 
-Synthesizer 參數量僅 63 M,量化的記憶體收益有限,且 Flow 層(`rational_quadratic_spline`)在 FP16 以下數值不穩定,因此排除在量化對象之外。僅匯出為 ONNX 以獲取圖最佳化收益。
+Synthesizer 參數量僅 63 M,量化的記憶體收益有限;在 FP16 下 Flow 層(`rational_quadratic_spline`)數值不穩定;而 INT8 因以 Conv1d 為主的結構,dynamic quantization 幾乎無法套用,因此排除在量化對象之外。僅匯出為 ONNX 以獲取圖最佳化收益。
 
 ### BERT 最佳化
 
@@ -95,7 +95,8 @@ PyTorch FP32 CPU 下的實測結果(5 次平均)。
 
 Synthesizer 採用 **僅 ONNX 轉換** 而非量化。
 
-- VITS 的 Flow 層(`rational_quadratic_spline`)在 FP16 以下因浮點誤差導致 assertion error,無法量化。
+- FP16: VITS 的 Flow 層(`rational_quadratic_spline`)因浮點誤差導致 assertion error。
+- INT8: 以 Conv1d 為主的結構,dynamic quantization 幾乎無法套用(即使以 Q8 匯出,檔案大小也與 FP32 幾乎相同)。
 - 參數量僅 63 M,量化的記憶體收益也有限。
 
 透過轉換到 ONNX Runtime,將前述圖級最佳化(kernel fusion · constant folding · 刪除不必要節點)同樣套用到 Synthesizer。
@@ -112,18 +113,18 @@ BERT 量化和 Synthesizer 圖最佳化都在 ONNX Runtime 上執行。
 
 倍速 = 音訊時長 / 推論時間(值越大越快)。
 
-| 設定 | short (1.7 s) | medium (7.6 s) | long (10.7 s) | xlong (38.5 s) |
+| 設定 | short (1.5 s) | medium (8 s) | long (15 s) | xlong (43 s) |
 |---|---|---|---|---|
-| SBV2 PyTorch FP32 | 1.52x | 2.27x | 2.16x | 1.09x |
-| SBV2 ONNX FP32 | 1.76x | 3.09x | 3.26x | 2.75x |
-| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2.50x** | **3.35x** | **3.33x** | **3.60x** |
+| SBV2 PyTorch FP32 | 1.54x | 2.36x | 1.87x | 1.34x |
+| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2.26x** | **3.15x** | **3.99x** | **4.26x** |
 
-相比 PyTorch FP32 的速度提升為 **按文本長度 1.5x ~ 3.3x**。
+相比 PyTorch FP32 的速度提升為 **按文本長度 1.3x ~ 3.2x**。
 
-### 記憶體(1 說話人載入基準)
+測量腳本為 [`docs/benchmarks/compare/run.py`](https://github.com/LemonDouble/hayakoe/blob/main/docs/benchmarks/compare/run.py),原版使用 PyPI 的 `style-bert-vits2` 2.5.0,以相同說話人(`jvnv-F1-jp`)·相同文本執行(Ryzen 9 3950X · RTX 3080,5 次中位數)。
+
+### 記憶體(1 說話人推論 Peak)
 
 | 設定 | RAM |
 |---|---|
-| SBV2 PyTorch FP32 | 5,122 MB |
-| SBV2 ONNX FP32 | 2,967 MB |
-| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2,346 MB** (-54%) |
+| SBV2 PyTorch FP32 | 7,737 MB |
+| **HayaKoe (Q8 BERT + FP32 ONNX)** | **1,385 MB** (-82%) |

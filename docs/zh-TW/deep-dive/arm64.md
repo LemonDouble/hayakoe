@@ -7,9 +7,9 @@ HayaKoe 不僅在 x86_64 上,**在 aarch64 (ARM64) Linux 上也能用相同程�
 因為具備兩個條件。
 
 - **ONNX Runtime** 官方提供 aarch64 建置。
-- **pyopenjtalk** 的自有 fork ([lemon-pyopenjtalk-prebuilt](https://github.com/LemonDoubleHQ/lemon-pyopenjtalk-prebuilt)) 建置了 aarch64 wheel(→ [OpenJTalk 字典打包](./openjtalk-dict))。
+- **pyopenjtalk** 的自有 fork ([lemon-pyopenjtalk-prebuilt](https://github.com/LemonDoubleHQ/lemon-pyopenjtalk-prebuilt)) 從 0.0.10 起提供 aarch64 Linux wheel(→ [OpenJTalk 字典打包](./openjtalk-dict))。
 
-因此預計在 Apple Silicon (macOS) 上也能執行,但由於沒有測試裝置未能確認。
+未提供 Apple Silicon (macOS) 用的 wheel,因此在 macOS 上需要從原始碼建置 pyopenjtalk(需要 C/C++ 編譯器與 CMake)。由於沒有測試裝置,未能確認 macOS 上的執行情況。
 
 已確認在 Raspberry Pi 4B 上可以執行。
 

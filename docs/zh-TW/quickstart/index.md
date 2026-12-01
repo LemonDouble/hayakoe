@@ -37,8 +37,6 @@
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_a  —  低語A" src="/hayakoe/samples/hello_amitaro_sasayaki_a.wav" />
 <SpeakerSample badge="あみたろ" badgeIcon="/hayakoe/images/speakers/amitaro.png" name="amitaro_sasayaki_b  —  低語B" src="/hayakoe/samples/hello_amitaro_sasayaki_b.wav" />
 
-::: info 自訂說話人訓練正在準備中
-準備錄音並訓練自訂說話人的指南正在整理中。
-
-準備完成後將發佈在 [自訂說話人訓練](/zh-TW/training/) 板塊。
+::: info 自訂說話人訓練
+使用錄音訓練自訂說話人的方法,請參閱 [自訂說話人訓練](/zh-TW/training/) 板塊。
 :::

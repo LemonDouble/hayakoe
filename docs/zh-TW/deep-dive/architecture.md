@@ -73,7 +73,7 @@ BERT 特徵直接反映到後續 Synthesizer 的合成品質中。即使音素�
 
 這是實際生成語音的部分。輸入是 `(音素序列, 韻律, BERT 嵌入, 風格向量)`,輸出是 **該句子份量的波形**。
 
-其中 **風格向量** 是在 `.load(speaker)` 時從該說話人的 `style_vectors.npy` 一同載入的值,是將說話人的說話方式·語氣特徵壓縮為一個向量的表徵。HayaKoe 目前為簡化僅使用 Neutral 風格(→ [術語表 — Style Vector](./glossary#style-vector)),每次合成呼叫都直接注入此值。
+其中 **風格向量** 是在 `.load(speaker)` 時從該說話人的 `style_vectors.npy` 一同載入的值,是將說話人的說話方式·語氣特徵壓縮為一個向量的表徵。每次合成呼叫都會注入與 `style` 參數(預設值 `Neutral`)對應的向量(→ [術語表 — Style Vector](./glossary#style-vector))。
 
 Synthesizer 內部分為四個子模組,文本資訊按此順序流過並轉換為波形。
 
@@ -85,7 +85,7 @@ Transformer 編碼器結構,將每個音素嵌入為 **192 維隱藏向量**。B
 
 #### 4-2. Duration Predictor — 各音素發音多少幀
 
-Stochastic Duration Predictor (SDP) 對每個音素從機率分布中取樣決定「發音多少幀」。如「安」5 幀、「寧」4 幀。由於是機率取樣,即使同一句話每次呼叫韻律·速度也略有不同。
+Duration Predictor 對每個音素決定「發音多少幀」。如「こ」5 幀、「ん」4 幀。由於以 `sdp_ratio`(預設 0.2)的比例混合確定性的 DP 與進行機率取樣的 SDP 的預測,即使同一句話每次呼叫韻律·速度也略有不同。
 
 此步驟中音素序列在 **時間軸上被展開**。可以理解為每個音素按其持續長度重複複製後拼接。結果長度與最終音訊的幀數直接相關。
 
@@ -115,7 +115,7 @@ HayaKoe **在原本用途之外再次複用 Duration Predictor**。將完整原�
 
 最後將各句子的波形按順序拼接,在句子之間插入 [第 5 步](#_5-句子邊界-pause-預測) 預測長度的靜音樣本。
 
-最終輸出是 44.1 kHz · 單聲道 float32 波形(NumPy array)。呼叫 `.save()` 即可儲存為 WAV 檔案。
+最終輸出是包含 44.1 kHz · 單聲道 16-bit PCM 的 `AudioResult`(`AudioResult.data` 為 int16 NumPy 陣列)。呼叫 `.save()` 即可儲存為 WAV 檔案。
 
 使用 Streaming API (`astream()`) 時每完成一個句子立即 yield,因此可以在全部合成完成前開始播放。在長文本中能 **大幅縮短到首條語音的延遲**(→ [串流傳輸範例](/zh-TW/quickstart/streaming))。
 

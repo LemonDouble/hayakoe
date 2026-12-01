@@ -104,9 +104,9 @@ HayaKoe 提供了 async 包裝器。
 在非同步處理器中請務必使用 async 包裝器。
 
 ::: details 內部機制 — async 包裝器做了什麼
-`agenerate` / `astream` 內部透過 `asyncio.to_thread` 將同步函式卸載到工作執行緒。
+`agenerate` 透過 `asyncio.to_thread` 將同步 `generate` 卸載到工作執行緒。
 
-串流傳輸按句子 yield,中間中間讓出事件循環,使其他請求不會等待。
+`astream` 為每個串流配置一個專用工作執行緒,按句子 yield。由於不使用共享的預設 executor,即使有大量串流在等待,其他 `to_thread` 呼叫也不會被阻塞。
 :::
 
 ### 3. 並發自動安全
@@ -120,14 +120,12 @@ HayaKoe 提供了 async 包裝器。
 
 無需額外的池·佇列實作。
 
-::: warning 串流產生器請消耗到底
-`astream` 在產生器存活期間持有 per-speaker lock。
+串流(`astream` 等)只在合成一個句子期間持有鎖。因此同一說話人的多個串流會以句子為單位交替進行,慢速客戶端不會阻塞其他請求。
 
-如果中途退出 `async for`,其他請求可能會永遠等待。
+::: tip 在 CPU 上同時服務多個說話人時使用 `cpu_threads`
+ONNX 工作階段預設會使用全部實體核心,因此多個說話人同時合成時,工作階段之間會爭搶核心,反而變慢。
 
-請用 `try / finally` 包裹或遍歷完畢。
-
-FastAPI 的 `StreamingResponse` 在客戶端連線斷開時會自動關閉產生器,因此大多數情況下沒有問題。
+請像 `TTS(device="cpu", cpu_threads=4)` 這樣,將工作階段執行緒數降到大約 `核心數 ÷ 預期並發請求數`。在 16 核心上,4 個說話人並發請求的處理量提升了約 3.5 倍。
 :::
 
 ## 串流回應
@@ -174,8 +172,8 @@ BERT 由所有說話人共享,每個說話人增加的僅是 synthesizer 部分�
 
 大致增長趨勢(參考指標,因硬體·torch 版本而異):
 
-- **CPU RAM** — 每說話人 +300~400 MB
-- **GPU VRAM** — 每說話人 +250~300 MB
+- **CPU RAM** — 每說話人約 +330 MB
+- **GPU VRAM** — 每說話人約 +280 MB
 
 實測表和重現腳本在 [FAQ — 載入多個說話人時記憶體增加多少](/zh-TW/faq/#載入多個說話人時記憶體增加多少) 中整理。
 :::
@@ -187,13 +185,13 @@ BERT 由所有說話人共享,每個說話人增加的僅是 synthesizer 部分�
 
 快取中沒有檔案時 `prepare()` 會從 HF · S3 重新下載權重。
 
-由於是數 GB 級別,在網路慢的環境中可能需要數分鐘。
+即使只有 1 位說話人也在 1~2 GB 左右,在網路慢的環境中可能需要數分鐘。
 
 → **解決方法**: 在 Docker 映像檔建置時用 `pre_download()` 將權重烘焙到映像檔中([Docker 映像檔](/zh-TW/deploy/docker) 參考)。執行時的 `prepare()` 完全不走網路。
 
 **2. 模型已有但 prepare 本身很慢**
 
-CUDA 後端開啟 `compile=True` 時,`prepare()` 中會執行 BERT 的 `torch.compile`。
+CUDA 後端的 `compile=True` 只會用 `torch.compile` 包裝 BERT,實際編譯發生在首次推論時。
 
 首次編譯耗時約 80 秒屬於正常,此後請求使用編譯好的圖會很快。
 

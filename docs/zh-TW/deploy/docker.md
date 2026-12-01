@@ -11,7 +11,7 @@ HayaKoe 推薦的維運模式是 **將模型權重全部打包到 Docker 映像�
 為此提供兩項支援。
 
 1. **`TTS.pre_download(device=...)`** — 不初始化只填充快取的方法。在沒有 GPU 的建置環境中也能成功。
-2. **共享快取根目錄** — HF · S3 · 本地源都使用同一目錄(`$HAYAKOE_CACHE`)。建置階段填充的快取直接被執行階段使用。
+2. **共享快取根目錄** — HF · S3 源都下載到同一目錄(`$HAYAKOE_CACHE`)。建置階段填充的快取直接被執行階段使用。本地源不會複製到快取,因此原始路徑也必須放入執行階段映像檔。
 
 ## Dockerfile 範例 (GPU)
 
@@ -44,7 +44,7 @@ tts.pre_download(device='cuda')"
 FROM python:${PYTHON_VERSION}-slim-bookworm AS prod
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ffmpeg libsm6 libxext6 x264 gcc \
+        gcc \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /server
@@ -197,7 +197,7 @@ jobs:
 :::
 
 ::: details 上傳到非 GHCR 的其他 registry
-- **Docker Hub** — `docker/login-action@v3` 的 `registry` 留空,`username` / `password` 改為自己的帳戶。標籤格式為 `<user>/<image>:<tag>`。
+- **Docker Hub** — `docker/login-action@v4` 的 `registry` 留空,`username` / `password` 改為自己的帳戶。標籤格式為 `<user>/<image>:<tag>`。
 - **私有 OCI registry** — 可以先用 `docker buildx build --output type=oci,dest=/tmp/image.tar` 產生 OCI archive,再用 [`skopeo`](https://github.com/containers/skopeo) 複製到最終目標。多 registry 推送·簽署·複製都很靈活。
 :::
 
@@ -206,7 +206,7 @@ jobs:
 ::: details 快取路徑相關注意事項
 - 預設快取根目錄是 `$CWD/hayakoe_cache`。如果容器內的工作目錄變更可能找不到快取。
 - **務必用 `HAYAKOE_CACHE` env 或 `TTS(cache_dir=...)` 固定為絕對路徑**。
-- HF · S3 · 本地源都儲存在同一根目錄下,只需管理一個路徑。
+- HF · S3 源都儲存在同一根目錄下,只需管理一個路徑。本地源直接讀取原始路徑。
 :::
 
 ::: details 多說話人映像檔

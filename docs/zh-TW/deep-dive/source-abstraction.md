@@ -15,7 +15,7 @@
 
 ### Source 介面
 
-所有源實作 **「按 prefix 將檔案下載到本地快取並回傳路徑」** 的公共介面。
+所有源實作 **「按 prefix 將檔案準備到本地並回傳該路徑」** 的公共介面。遠端源(HF · S3)回傳下載到快取的路徑,本地源則回傳原始路徑。
 
 ```python
 class Source(Protocol):
@@ -60,7 +60,7 @@ HuggingFace 網頁 URL (`https://huggingface.co/user/repo`) 也會自動規範�
 
 ### 快取
 
-所有源儲存在同一快取根目錄下。
+HF · S3 源儲存在同一快取根目錄下。本地源不複製到快取,直接回傳原始路徑。
 
 快取路徑透過 `HAYAKOE_CACHE` 環境變數指定,未指定時預設為 `$CWD/hayakoe_cache`。
 

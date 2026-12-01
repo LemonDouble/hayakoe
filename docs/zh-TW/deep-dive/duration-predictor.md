@@ -69,7 +69,7 @@ HayaKoe 複用 Duration Predictor 直接預測各句子邊界的自然 pause 時
 
 Duration Predictor 原本是預測「每個音素發音多少幀」的模組。
 
-如「安」5 幀、「寧」4 幀。
+如「こ」5 幀、「ん」4 幀。
 
 而 `.`、`!`、`?` 等標點也包含在音素序列中。
 

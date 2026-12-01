@@ -5,8 +5,8 @@ HayaKoe 支援 CPU (ONNX Runtime) 和 GPU (PyTorch) 兩種後端。
 在程式碼層面只是 `device` 參數的區別。
 
 ```python
-tts_cpu = TTS(device="cpu").load("tsukuyomi").prepare()
-tts_gpu = TTS(device="cuda").load("tsukuyomi").prepare()
+tts_cpu = TTS(device="cpu").load("tsukuyomi_chan").prepare()
+tts_gpu = TTS(device="cuda").load("tsukuyomi_chan").prepare()
 ```
 
 但 **從安裝設定就開始不同** — CPU 只需 `pip install hayakoe`,GPU 還需要 `hayakoe[gpu]` + PyTorch CUDA 建置。
@@ -22,11 +22,11 @@ tts_gpu = TTS(device="cuda").load("tsukuyomi").prepare()
 - **沒有 GPU 的伺服器環境** — 在一般 Web 託管、VPS、託管容器平台等沒有 CUDA 支援的環境中直接執行。
 - **需要最小化映像檔大小的場景** — PyTorch + CUDA 堆疊在數 GB 級別,而僅包含 ONNX Runtime 的映像檔可縮減至數百 MB。
 - **低並發請求的工作負載** — 個人專案或內部工具等並發負載不大的情況下,僅 CPU 也能確保足夠的處理量。
-- **需要短冷啟動時間時** — ONNX 路徑行程啟動後 `prepare()` 立即完成,可以馬上開始合成。GPU 路徑的預設值同樣很快,但如果開啟 `compile=True`,首次 `prepare()` 需要承受約 80 秒的 BERT 編譯時間,在自動擴縮·無伺服器環境中體感差異很大。
+- **需要短冷啟動時間時** — ONNX 路徑行程啟動後 `prepare()` 立即完成,可以馬上開始合成。GPU 路徑的預設值同樣很快,但如果開啟 `compile=True`,需要在首次推論(`warmup=True` 時在 `prepare()` 內,否則在第一個請求)承受約 80 秒的 BERT 編譯時間,在自動擴縮·無伺服器環境中體感差異很大。
 
 ::: details CPU 路徑構成
 - **BERT** — `bert_q8.onnx` (Q8 量化 DeBERTa), ONNX Runtime `CPUExecutionProvider`
-- **Synthesizer** — `synthesizer.onnx` (匯出為 ONNX 的 VITS 解碼器)
+- **Synthesizer** — `synthesizer.onnx` (從文字編碼器到解碼器,將整個 VITS 匯出為 ONNX 的圖)
 - **Duration Predictor** — `duration_predictor.onnx`
 :::
 
@@ -39,12 +39,12 @@ tts_gpu = TTS(device="cuda").load("tsukuyomi").prepare()
 
 ::: details GPU 路徑構成
 - **BERT** — FP32 DeBERTa 載入到 GPU VRAM 中計算嵌入。因未量化,精度比 CPU ONNX 路徑略高。是 `prepare(compile=True)` 時唯一套用 `torch.compile` 的組件。
-- **Synthesizer** — PyTorch VITS 解碼器 (eager 執行)。
+- **Synthesizer** — PyTorch VITS 整體 (文字編碼器 ~ 解碼器,eager 執行)。
 - **Duration Predictor** — 與 Synthesizer 相同的 PyTorch 路徑 (eager 執行)。
 :::
 
 ::: tip 縮短 GPU 後端冷啟動
-GPU 後端的首次 `prepare()` 可能因交織模型下載而耗時較久,開啟 `compile=True` 時還會再加上約 80 秒的 BERT 編譯時間。
+GPU 後端的首次 `prepare()` 可能因交織模型下載而耗時較久,開啟 `compile=True` 時還會在首次推論再加上約 80 秒的 BERT 編譯時間。
 
 在實際服務中建議透過以下兩種方式提前支付此成本。
 
@@ -61,8 +61,8 @@ GPU 後端的首次 `prepare()` 可能因交織模型下載而耗時較久,開�
 | 冷啟動 | 快 (秒級) | 快 (秒級) — `compile=True` 時約 80 秒 |
 | 單請求延遲 | 一般 | 最低 |
 | 並發處理量 | 受核心數限制 | 1 塊 GPU 上並行 |
-| 記憶體 (載入 1 個說話人) | ≈ 1.7 GB RAM | ≈ 1.3 GB RAM + 1.8 GB VRAM |
-| 記憶體 (每說話人增加) | +300~400 MB RAM | +250~300 MB VRAM |
+| 記憶體 (載入 1 個說話人) | ≈ 1.1 GB RAM | ≈ 1.2 GB RAM + 1.7 GB VRAM |
+| 記憶體 (每說話人增加) | 約 +330 MB RAM | 約 +280 MB VRAM |
 | 所需硬體 | 任何 CPU | NVIDIA GPU + CUDA |
 
 ::: info 具體數值請看基準測試
