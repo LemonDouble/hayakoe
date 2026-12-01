@@ -332,7 +332,7 @@ class Speaker:
 
         sr = self._hps.data.sampling_rate
         bp = self._predict_pauses(
-            text, sentences, params.style, params.style_weight,
+            sentences, params.style, params.style_weight,
             params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
         )
 
@@ -516,7 +516,7 @@ class Speaker:
                 if i == 1:
                     # pause 는 두 번째 청크부터 쓰이므로, 첫 청크 지연을 줄이려고 그 뒤에 예측한다.
                     bp = self._predict_pauses(
-                        text, sentences, params.style, params.style_weight,
+                        sentences, params.style, params.style_weight,
                         params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
                     )
                 audio, _ = self._synthesize_one(sentence, params)
@@ -860,7 +860,7 @@ class Speaker:
     # ── 문장 경계 무음 예측 ──
 
     def _predict_pauses(
-        self, text: str, sentences: list[str], style: str, style_weight: float,
+        self, sentences: list[str], style: str, style_weight: float,
         speaker_id: int, speed: float, sdp_ratio: float, noise_w: float,
     ) -> Optional[list[float]]:
         """Duration predictor로 문장 경계 pause를 예측한다.
@@ -878,23 +878,22 @@ class Speaker:
             from hayakoe.models.infer import predict_boundary_pauses
 
             return predict_boundary_pauses(
-                text=text, style_vec=sv, length_scale=speed,
-                sid=speaker_id, num_sentences=len(sentences),
-                hps=self._hps, net_g=self._net_g,
+                sentences=sentences, style_vec=sv, length_scale=speed,
+                sid=speaker_id, hps=self._hps, net_g=self._net_g,
                 device=self._device,
                 sdp_ratio=sdp_ratio, noise_scale_w=noise_w,
             )
 
         if self._backend == "onnx" and self._dp_session is not None:
             return self._predict_pauses_onnx(
-                text, sv, speed, speaker_id, len(sentences), sdp_ratio, noise_w,
+                sentences, sv, speed, speaker_id, sdp_ratio, noise_w,
             )
 
         return None
 
     def _predict_pauses_onnx(
-        self, text: str, style_vec: NDArray, length_scale: float,
-        sid: int, num_sentences: int, sdp_ratio: float, noise_scale_w: float,
+        self, sentences: list[str], style_vec: NDArray, length_scale: float,
+        sid: int, sdp_ratio: float, noise_scale_w: float,
     ) -> Optional[list[float]]:
         """ONNX duration predictor로 문장 경계 pause를 예측한다."""
         # torch-free 모듈에서 가져온다. infer.py 는 top-level 에서 torch 를
@@ -902,17 +901,14 @@ class Speaker:
         # 순수 헬퍼는 boundary_pauses 에서 직접 import 한다.
         from hayakoe.models.boundary_pauses import (
             durations_to_boundary_pauses,
-            find_boundary_punct_positions,
+            plan_boundary_pauses,
         )
         from hayakoe.models.infer_onnx import SHRINK_ARENA, get_text_onnx
 
+        text, boundary_runs, total_runs = plan_boundary_pauses(sentences)
         bert, phones, tones, lang_ids = get_text_onnx(
             text, self._hps, self._bert_session,
         )
-        phone_list = phones.tolist()
-        punct_positions = find_boundary_punct_positions(phone_list)
-        if not punct_positions:
-            return []
 
         x = phones[np.newaxis, :]
         x_len = np.array([len(phones)], dtype=np.int64)
@@ -931,7 +927,7 @@ class Speaker:
         })[0][0]  # [phone_len]
 
         return durations_to_boundary_pauses(
-            durations, phone_list, punct_positions, num_sentences, self._hps,
+            durations, phones.tolist(), boundary_runs, total_runs, self._hps,
         )
 
     def __repr__(self) -> str:

@@ -8,7 +8,7 @@ from hayakoe.logging import logger
 from hayakoe.models import utils
 from hayakoe.models.boundary_pauses import (
     durations_to_boundary_pauses,
-    find_boundary_punct_positions,
+    plan_boundary_pauses,
 )
 from hayakoe.models.hyper_parameters import HyperParameters
 from hayakoe.models.models_jp_extra import (
@@ -164,11 +164,10 @@ def infer(
 
 
 def predict_boundary_pauses(
-    text: str,
+    sentences: list[str],
     style_vec: NDArray[Any],
     length_scale: float,
     sid: int,
-    num_sentences: int,
     hps: HyperParameters,
     net_g: SynthesizerTrnJPExtra,
     device: str,
@@ -180,14 +179,10 @@ def predict_boundary_pauses(
     Text encoder + duration predictor만 실행하므로 decoder 대비 매우 가볍다.
 
     Returns:
-        문장 경계별 pause 길이 리스트 (len = num_sentences - 1).
+        문장 경계별 pause 길이 리스트 (len = 문장 수 - 1). 경계를 확정할 수 없으면 빈 리스트.
     """
+    text, boundary_runs, total_runs = plan_boundary_pauses(sentences)
     ja_bert, phones, tones, lang_ids = get_text(text, hps, device)
-
-    phone_list = phones.tolist()
-    punct_positions = find_boundary_punct_positions(phone_list)
-    if not punct_positions or num_sentences <= 1:
-        return []
 
     with torch.no_grad():
         durations = net_g.predict_durations(
@@ -204,5 +199,5 @@ def predict_boundary_pauses(
         ).cpu().numpy()
 
     return durations_to_boundary_pauses(
-        durations, phone_list, punct_positions, num_sentences, hps,
+        durations, phones.tolist(), boundary_runs, total_runs, hps,
     )

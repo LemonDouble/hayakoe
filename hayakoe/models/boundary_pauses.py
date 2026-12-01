@@ -9,17 +9,46 @@ torch 를 top-level import 하는 ``infer.py`` 에 두면, torch 없는 CPU 환�
 
 from __future__ import annotations
 
+import re
+from itertools import accumulate
 from typing import Any
 
 from numpy.typing import NDArray
 
 from hayakoe.models.hyper_parameters import HyperParameters
+from hayakoe.nlp.japanese.normalizer import normalize_text
 from hayakoe.nlp.symbols import SYMBOLS
 
 
 _BOUNDARY_PUNCT_IDS = frozenset(
     SYMBOLS.index(p) for p in (".", "!", "?") if p in SYMBOLS
 )
+
+
+_NORMALIZED_PUNCT_RUN_RE = re.compile(r"[.!?]+")
+_NORMALIZED_ENDS_WITH_PUNCT_RE = re.compile(r"[.!?]['\-]*$")
+
+
+def plan_boundary_pauses(sentences: list[str]) -> tuple[str, list[int], int]:
+    """pause 예측에 넣을 텍스트와, 문장 경계마다 해당하는 종결부호 런 번호를 정한다.
+
+    ``…`` 나 ``Ver.2`` 처럼 문장 중간에도 종결부호 런이 생기므로, 전체 텍스트의 런을
+    순서대로 경계에 대응시키면 이후 경계가 한 칸씩 밀린다. 문장별로 런 개수를 세어
+    각 문장의 마지막 런을 그 문장의 경계로 삼는다. 줄바꿈으로 나뉘어 종결부호가 없는
+    문장에는 ``。`` 를 붙여 경계 런을 만든다 (경계가 없는 마지막 문장 제외).
+
+    Returns:
+        ``(예측용 텍스트, 경계별 런 번호, 전체 런 개수)``
+    """
+    texts = [
+        sentence if _NORMALIZED_ENDS_WITH_PUNCT_RE.search(normalize_text(sentence))
+        else sentence + "。"
+        for sentence in sentences[:-1]
+    ] + sentences[-1:]
+    run_totals = list(accumulate(
+        len(_NORMALIZED_PUNCT_RUN_RE.findall(normalize_text(text))) for text in texts
+    ))
+    return "".join(texts), [total - 1 for total in run_totals[:-1]], run_totals[-1]
 
 
 def find_boundary_punct_positions(phone_list: list[int]) -> list[int]:
@@ -43,20 +72,24 @@ def find_boundary_punct_positions(phone_list: list[int]) -> list[int]:
 def durations_to_boundary_pauses(
     durations: NDArray[Any],
     phone_list: list[int],
-    punct_positions: list[int],
-    num_sentences: int,
+    boundary_runs: list[int],
+    total_runs: int,
     hps: HyperParameters,
 ) -> list[float]:
-    """예측된 phoneme별 frame 수를 문장 경계 pause 길이(초)로 변환한다."""
-    num_boundaries = num_sentences - 1
-    if not punct_positions or num_boundaries <= 0:
+    """예측된 phoneme별 frame 수를 문장 경계 pause 길이(초)로 변환한다.
+
+    음소열의 런 개수가 :func:`plan_boundary_pauses` 의 계산과 다르면 경계를 믿을 수
+    없으므로 빈 목록을 반환한다 (호출 측은 최소 pause 로 폴백).
+    """
+    punct_positions = find_boundary_punct_positions(phone_list)
+    if not boundary_runs or len(punct_positions) != total_runs:
         return []
 
     hop_length = hps.data.hop_length
     sr = hps.data.sampling_rate
 
     pauses: list[float] = []
-    for pos in punct_positions[:num_boundaries]:
+    for pos in (punct_positions[run] for run in boundary_runs):
         frames = float(durations[pos])
         if pos > 0 and phone_list[pos - 1] == 0:
             frames += float(durations[pos - 1])
