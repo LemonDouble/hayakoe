@@ -16,7 +16,7 @@ export HAYAKOE_CACHE=/var/cache/hayakoe
 tts = TTS(cache_dir="/var/cache/hayakoe")
 ```
 
-HuggingFace · S3 · 로컬 소스 모두 같은 루트 아래 저장됩니다.
+HuggingFace · S3 소스는 이 루트 아래에 내려받고, 로컬 소스는 복사하지 않고 원본 경로를 그대로 읽습니다.
 
 ## Private HuggingFace 나 S3 에서 모델 받기
 

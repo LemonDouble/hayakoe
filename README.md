@@ -212,8 +212,8 @@ CMD ["python", "server.py"]
 ```
 
 캐시 루트는 기본 `$CWD/hayakoe_cache` 이며 `HAYAKOE_CACHE` env 또는
-`TTS(cache_dir=...)` 로 덮어쓸 수 있습니다. HuggingFace / S3 / 로컬 소스
-모두 같은 루트 아래에 저장됩니다.
+`TTS(cache_dir=...)` 로 덮어쓸 수 있습니다. HuggingFace / S3 소스는 이 루트
+아래에 내려받고, 로컬 소스는 복사하지 않고 원본 경로를 그대로 읽습니다.
 
 | 메서드 | 역할 | GPU 필요 | 용도 |
 |--------|------|----------|------|
