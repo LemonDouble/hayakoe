@@ -77,8 +77,9 @@ poetry add hayakoe -E gpu
 ```
 </details>
 
-기본 모델은 [HuggingFace](https://huggingface.co/lemondouble/hayakoe)에서 자동 다운로드됩니다.
-자체 학습한 화자는 private HF repo / S3 / 로컬 경로 어디든 둘 수 있습니다.
+기본 모델은 [HuggingFace](https://huggingface.co/lemondouble/hayakoe)에서 자동으로 내려받습니다.
+
+자체 학습한 화자는 private HF 레포 / S3 / 로컬 경로 중 어디에든 둘 수 있습니다.
 
 ## 사용법
 
@@ -89,7 +90,7 @@ tts = TTS().load("jvnv-F1-jp").prepare()
 tts.speakers["jvnv-F1-jp"].generate("こんにちは").save("output.wav")
 ```
 
-GPU로 돌리려면 `TTS(device="cuda")`로 바꾸면 됩니다.
+GPU에서 실행하려면 `TTS()`를 `TTS(device="cuda")`로 바꾸면 됩니다.
 
 ### 공식 화자
 
@@ -107,7 +108,7 @@ GPU로 돌리려면 `TTS(device="cuda")`로 바꾸면 됩니다.
 | `amitaro_sasayaki_a` | あみたろ — 속삭임A | Neutral |
 | `amitaro_sasayaki_b` | あみたろ — 속삭임B | Neutral |
 
-각 화자의 음성 샘플은 **[문서 사이트에서 직접 들어볼 수 있습니다](https://lemondouble.github.io/hayakoe/quickstart/#이런-음성을-마음껏-만들-수-있어요)**.
+각 화자의 음성 샘플은 **[문서 사이트에서 직접 들어 볼 수 있습니다](https://lemondouble.github.io/hayakoe/quickstart/#이런-음성을-마음껏-만들-수-있어요)**.
 
 ## 더 알아보기
 
