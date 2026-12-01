@@ -47,7 +47,7 @@ kernel launch 는 GPU 에 연산을 요청할 때마다 발생하는 고정 비�
 res = torch.cat(res["hidden_states"][-3:-2], -1)[0].cpu()    # GPU → CPU
 
 # HayaKoe
-res = torch.cat(res["hidden_states"][-3:-2], -1)[0].float()  # GPU 유지
+res = res["hidden_states"][-3][0].float()                     # GPU 유지
 ```
 
 BERT 모델 자체도 `prepare()` 시점에 GPU 로 로드되어 추론이 끝날 때까지 유지됩니다.

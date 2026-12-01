@@ -639,12 +639,15 @@ class Speaker:
             res = model(**inputs, output_hidden_states=True)
             hidden = res["hidden_states"][-3].float()
 
-        return [
-            torch.from_numpy(feat)
-            for feat in self._expand_bert_features(
-                hidden.cpu().numpy(), nlp_results, clean_texts,
-            )
-        ]
+            features = []
+            for row, nlp, clean_text in zip(hidden, nlp_results, clean_texts):
+                word2ph = nlp[4]
+                assert len(word2ph) == len(clean_text) + 2, clean_text
+                repeats = torch.tensor(word2ph, device=hidden.device)
+                features.append(
+                    torch.repeat_interleave(row[: len(word2ph)], repeats, dim=0).T
+                )
+        return features
 
     def _batch_bert_onnx(self, nlp_results: list[tuple]) -> list:
         """ONNX BERT 배치 추론."""
