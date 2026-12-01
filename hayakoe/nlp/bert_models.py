@@ -20,6 +20,9 @@ if TYPE_CHECKING:
     from transformers import PreTrainedModel
 
 
+# 합성은 24층 중 22번째 층 출력만 쓴다 (원본 SBV2 의 hidden_states[-3]).
+_FEATURE_LAYER_COUNT = 22
+
 _loaded_model: Optional[PreTrainedModel] = None
 _loaded_tokenizer: Optional[BertJapaneseTokenizer] = None
 
@@ -40,9 +43,18 @@ def load_model(
     if pretrained_model_name_or_path is None:
         kwargs["subfolder"] = "pytorch/bert/fp32"
 
-    from transformers import AutoModelForMaskedLM
+    from transformers import DebertaV2Model
+    from transformers.utils import logging as transformers_logging
 
-    _loaded_model = AutoModelForMaskedLM.from_pretrained(source, **kwargs)
+    # 체크포인트의 MLM head 를 버리는 건 의도된 동작이라 UNEXPECTED 키 보고를 숨긴다.
+    previous_verbosity = transformers_logging.get_verbosity()
+    transformers_logging.set_verbosity_error()
+    try:
+        _loaded_model = DebertaV2Model.from_pretrained(source, **kwargs)
+    finally:
+        transformers_logging.set_verbosity(previous_verbosity)
+    _loaded_model.encoder.layer = _loaded_model.encoder.layer[:_FEATURE_LAYER_COUNT]
+    _loaded_model.config.num_hidden_layers = _FEATURE_LAYER_COUNT
 
     if device:
         _loaded_model.to(device)

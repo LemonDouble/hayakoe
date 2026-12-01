@@ -620,8 +620,7 @@ class Speaker:
             inputs = tokenizer(clean_texts, return_tensors="pt", padding=True)
             for k in inputs:
                 inputs[k] = inputs[k].to(device)
-            res = model(**inputs, output_hidden_states=True)
-            hidden = res["hidden_states"][-3].float()
+            hidden = model(**inputs).last_hidden_state.float()
 
             features = []
             for row, nlp, clean_text in zip(hidden, nlp_results, clean_texts):

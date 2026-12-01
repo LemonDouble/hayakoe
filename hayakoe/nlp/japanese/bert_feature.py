@@ -43,8 +43,7 @@ def extract_bert_feature(
         inputs = tokenizer(text, return_tensors="pt")
         for i in inputs:
             inputs[i] = inputs[i].to(device)  # type: ignore
-        res = model(**inputs, output_hidden_states=True)
-        res = res["hidden_states"][-3][0].float()
+        res = model(**inputs).last_hidden_state[0].float()
 
     assert len(word2ph) == len(text) + 2, text
     phone_level_feature = torch.repeat_interleave(

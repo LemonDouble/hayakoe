@@ -47,10 +47,12 @@ kernel launch 는 GPU 에 연산을 요청할 때마다 발생하는 고정 비�
 res = torch.cat(res["hidden_states"][-3:-2], -1)[0].cpu()    # GPU → CPU
 
 # HayaKoe
-res = res["hidden_states"][-3][0].float()                     # GPU 유지
+res = model(**inputs).last_hidden_state[0].float()           # GPU 유지
 ```
 
 BERT 모델 자체도 `prepare()` 시점에 GPU 로 로드되어 추론이 끝날 때까지 유지됩니다.
+
+원본은 24 층 전체와 MLM head 를 올린 뒤 22 번째 층 출력(`hidden_states[-3]`)만 씁니다. HayaKoe 는 처음부터 22 층까지만 올려 `last_hidden_state` 로 같은 값을 얻으므로, 남는 2 층과 MLM head 만큼 VRAM(약 100 MB) 과 연산이 줄어듭니다.
 
 BERT 모델은 **글로벌 싱글턴** 으로 관리되므로, 화자를 여러 명 로드해도 BERT 는 한 번만 올라가고 모든 화자가 공유합니다.
 
