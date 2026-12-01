@@ -191,6 +191,19 @@ uv run python -c "import torch; print(torch.cuda.is_available())"
 # True 가 나오면 OK
 ```
 
+### 5. 전처리 GUI 프론트엔드 빌드
+
+전처리 GUI 의 화면(React)은 빌드 결과물이 레포에 포함되어 있지 않습니다. 빌드하지 않으면 `http://localhost:8000` 접속 시 404 가 납니다.
+
+[Node.js](https://nodejs.org/) 와 [pnpm](https://pnpm.io/installation) 이 필요합니다.
+
+```bash
+cd dev-tools/preprocess/frontend
+pnpm install
+pnpm build   # 결과물은 dev-tools/preprocess/static/ 에 생성됩니다
+cd -
+```
+
 여기까지 끝나면 아래 [각 단계 상세](#각-단계-상세) 순서대로 따라가세요.
 
 ## 각 단계 상세
