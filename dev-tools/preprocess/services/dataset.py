@@ -99,8 +99,12 @@ def build(data_dir: Path, val_ratio: float = 0.1, seed: int = 42) -> dict:
         raise ValueError("등록된 화자가 없습니다.")
 
     dataset_dir = data_dir / "dataset"
+    # 화자 디렉터리에는 학습 결과(training/, exports/, onnx/)도 있으므로 데이터 파일만 지운다.
     if dataset_dir.exists():
-        shutil.rmtree(dataset_dir)
+        for speaker_dir in (path for path in dataset_dir.iterdir() if path.is_dir()):
+            shutil.rmtree(speaker_dir / "audio", ignore_errors=True)
+            for name in ("esd.list", "train.list", "val.list"):
+                (speaker_dir / name).unlink(missing_ok=True)
 
     videos_dir = data_dir / "videos"
     transcript_map = _collect_transcripts(videos_dir)
