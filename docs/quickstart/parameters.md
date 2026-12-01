@@ -184,3 +184,31 @@ speaker.generate(text, sdp_ratio=0.0)   # 항상 똑같이
 대부분은 기본값 (`0.6`, `0.8`) 을 그대로 두면 가장 자연스럽습니다.
 
 "자꾸 흔들리는 것 같다" 싶으면 해당 쪽 노이즈를 살짝 내려 보고, "너무 기계적이다" 싶으면 조금 올려 보는 식으로 쓰면 됩니다.
+
+## 스타일 — `style` / `style_weight`
+
+`style` 로 감정 스타일을 고르고, `style_weight` 로 그 스타일을 얼마나 강하게 적용할지 정합니다.
+
+```python
+print(list(speaker.styles))  # 화자가 지원하는 스타일 목록
+
+speaker.generate("本当に嬉しいです。", style="Happy", style_weight=0.5)
+```
+
+- `style` 기본값은 `"Neutral"` 입니다. 공식 화자 중 JVNV 4명(`jvnv-*`)은 7개 스타일(Neutral · Happy · Sad · Angry · Fear · Surprise · Disgust)을, 나머지는 Neutral 하나만 제공합니다.
+- `style_weight` 기본값은 `1.0` 입니다. `0.0` 이면 화자의 평균(Neutral) 스타일, `1.0` 이면 고른 스타일을 그대로 적용하고, 그 사이 값은 둘을 섞습니다.
+
+## phoneme 타이밍 — `with_timing`
+
+립싱크처럼 "어느 음소가 언제 발음되는지" 가 필요하면 `with_timing=True` 를 넘깁니다. `generate()` 에서만 지원합니다.
+
+```python
+audio = speaker.generate("こんにちは。", with_timing=True)
+
+for timing in audio.timings:
+    print(timing.phoneme, timing.start, timing.end)  # 초 단위
+```
+
+- `audio.timings` 는 `PhonemeTiming(phoneme, start, duration)` 리스트이고, 합성에 실제로 쓰인 길이를 그대로 쓰므로 오디오와 정확히 일치합니다.
+- `phoneme` 은 OpenJTalk 음소 기호(`a`, `k`, `N` 등)이고, `_` 는 음소 사이에 끼워 넣는 blank 입니다. 입 모양만 필요하다면 모음(`a i u e o`)만 골라 쓰면 됩니다.
+- 공식 화자는 CPU · GPU 백엔드 모두 지원합니다. 직접 export 한 ONNX 화자는 `durations` 출력을 포함해 내보낸 경우에만 동작하며, 그렇지 않으면 `RuntimeError` 가 납니다.
