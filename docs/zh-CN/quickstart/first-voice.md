@@ -15,7 +15,7 @@ speaker = tts.speakers["jvnv-F1-jp"]
 speaker.generate("こんにちは、はじめまして。").save("hello.wav")
 ```
 
-`TTS()` 仅注册引擎规格。
+`TTS()` 和 `load()` 仅注册引擎和说话人的设置。
 
 模型实际下载到磁盘并加载到内存是在调用 `prepare()` 的时候。
 
@@ -24,9 +24,9 @@ speaker.generate("こんにちは、はじめまして。").save("hello.wav")
 ::: tip 想用 GPU 运行的话
 首先需要安装 GPU extras([安装 — GPU 安装 (CUDA)](./install#gpu-安装-cuda))。
 
-然后只需将 `TTS(device="cuda")` 改一个字即可。其余代码完全相同。
+然后只需将 `TTS()` 改为 `TTS(device="cuda")` 即可。其余代码完全相同。
 
-只需记住首次调用可能会稍慢。
+不过首次调用可能会因 CUDA 初始化而稍慢。
 :::
 
 ## 多句话直接输入即可
@@ -50,7 +50,7 @@ speaker.generate(text).save("long.wav")
 
 如果想在 FastAPI 等 Web 服务器中直接作为响应返回,可以使用 `to_bytes()`。
 
-返回值是 WAV 格式的字节流。
+返回值是包含完整 WAV 文件的 bytes。
 
 ```python
 audio = speaker.generate("テストです。")

@@ -24,11 +24,11 @@ HayaKoe 复用 Duration Predictor 直接预测各句子边界的自然 pause 时
 
 按句子分割后每个句子在标点处结束,下一句从头开始,**标点后的停顿随之消失**。
 
-初期实现在句间插入固定 80 ms 静音。
+最简单的解决办法是在句间插入固定 80 ms 静音。
 
-实际上 Duration Predictor 预测的句子边界 pause 在 0.3 ~ 0.6 秒水平,80 ms 相比之下非常短。
+但 Duration Predictor 预测的句子边界 pause 在 0.3 ~ 0.6 秒水平,80 ms 相比之下非常短。
 
-结果产生了"没有喘息空间"的不自然发话。
+因此只插入固定静音会产生"没有喘息空间"的不自然发话。
 
 ## 原理分析
 
@@ -44,7 +44,7 @@ HayaKoe 复用 Duration Predictor 直接预测各句子边界的自然 pause 时
     {
       num: '2',
       title: 'Duration Predictor',
-      content: '预测每个音素发音多少帧。将稳定但单调的 DDP(确定性)和自然但不稳定的 SDP(随机性)两个 predictor 的输出通过 sdp_ratio 混合,平衡稳定性和自然性。此步骤中音素序列在时间轴上被展开。'
+      content: '预测每个音素发音多少帧。将稳定但单调的 DP(确定性)和自然但不稳定的 SDP(随机性)两个 predictor 的输出通过 sdp_ratio 混合,平衡稳定性和自然性。此步骤中音素序列在时间轴上被展开。'
     },
     {
       num: '3',
@@ -83,7 +83,7 @@ Duration Predictor 对标点预测的帧数就成为 **该标点位置的停顿�
 
 更详细地看 Duration Predictor 的预测流程,两个子模块并行工作。
 
-**DDP (Deterministic Duration Predictor)** 对相同输入始终输出相同 duration。
+**DP (Deterministic Duration Predictor)** 对相同输入始终输出相同 duration。
 
 稳定但发话可能听起来机械性单调。
 
@@ -93,7 +93,7 @@ Duration Predictor 对标点预测的帧数就成为 **该标点位置的停顿�
 
 两个 predictor 的输出通过 `sdp_ratio` 参数混合。
 
-`sdp_ratio=0.0` 仅用 DDP,`1.0` 仅用 SDP,`0.5` 各半混合。
+`sdp_ratio=0.0` 仅用 DP,`1.0` 仅用 SDP,`0.5` 各半混合。
 
 `length_scale` (= speed 参数) 乘以预测的全部 duration 来调节语速。
 
@@ -142,9 +142,9 @@ Synthesizer 全程中成本大部分在 Flow 和 Decoder 中产生([ONNX 优化 
 
 pause 预测中将 **分割前的原文整体** 仅通过 TextEncoder → Duration Predictor。
 
-使用分割前原文的原因是句子边界的标点只在原文中完整存在。
+使用分割前原文的原因是,只有在原文中句子边界的标点后面才接着下一句。
 
-分割为各句子后除最后一句的标点外,边界标点会消失或位置改变。
+分割为各句子后,边界标点会位于各句子的末尾,duration 会在没有下一句上下文的情况下被预测。
 
 ### pause 时间计算
 

@@ -12,7 +12,7 @@ HayaKoe 支持 **CPU 专用** 和 **GPU (CUDA)** 两种安装配置。
 ::: tip 犹豫时的默认选择
 纠结的话就从 **CPU** 开始。
 
-之后只需额外安装 GPU extras 即可。
+之后只需额外安装 GPU extras 和 PyTorch 即可。
 :::
 
 ## CPU 安装(默认)

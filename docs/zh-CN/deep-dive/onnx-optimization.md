@@ -1,6 +1,6 @@
 # ONNX 优化 / 量化
 
-原版 Style-Bert-VITS2 基于 PyTorch,仅用 CPU 难以实时推理。
+原版 Style-Bert-VITS2 基于 PyTorch,仅用 CPU 推理时速度慢且占用大量内存。
 
 HayaKoe 将 **BERT 导出为 Q8 量化 ONNX,Synthesizer 导出为 FP32 ONNX** 并在 ONNX Runtime 上运行,将 CPU 推理速度 **按文本长度提升了 1.3x ~ 3.2x**。
 
@@ -38,7 +38,7 @@ ONNX Runtime 在加载模型时自动应用 [图级优化](https://onnxruntime.a
 
 总之,重构为数学上等价但推理更优化的运算。
 
-Synthesizer 参数量仅 63 M,量化的内存收益有限;FP16 下 Flow 层(`rational_quadratic_spline`)数值不稳定,INT8 则因以 Conv1d 为主的结构几乎无法应用 dynamic quantization,因此排除在量化对象之外。仅导出为 ONNX 以获取图优化收益。
+Synthesizer 参数量仅 63 M,量化的内存收益有限;FP16 下 SDP 内部的 flow 层(`rational_quadratic_spline`)数值不稳定,INT8 则因以 Conv1d 为主的结构几乎无法应用 dynamic quantization,因此排除在量化对象之外。仅导出为 ONNX 以获取图优化收益。
 
 ### BERT 优化
 
@@ -95,11 +95,11 @@ PyTorch FP32 CPU 下的实测结果(5 次平均)。
 
 Synthesizer 采用 **仅 ONNX 转换** 而非量化。
 
-- FP16: VITS 的 Flow 层(`rational_quadratic_spline`)因浮点误差导致 assertion error。
+- FP16: SDP 内部的 flow 层(`rational_quadratic_spline`)因浮点误差导致 assertion error。
 - INT8: 以 Conv1d 为主的结构几乎无法应用 dynamic quantization(即使以 Q8 导出,文件大小也与 FP32 几乎相同)。
 - 参数量仅 63 M,量化的内存收益也有限。
 
-通过转换到 ONNX Runtime,将前述图级优化(kernel fusion · constant folding · 删除不必要节点)同样应用到 Synthesizer。
+转换为 ONNX 后在 ONNX Runtime 上运行,因此前述图级优化(kernel fusion · constant folding · 删除不必要节点)同样会应用到 Synthesizer。
 
 ### ONNX Runtime + `CPUExecutionProvider`
 

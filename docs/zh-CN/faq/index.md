@@ -43,6 +43,18 @@ tts = (
 
 S3 兼容端点(MinIO, Cloudflare R2 等)通过 `AWS_ENDPOINT_URL_S3` 环境变量指定。
 
+## 查看内部日志
+
+HayaKoe 遵循 [loguru 的库惯例](https://loguru.readthedocs.io/en/stable/resources/recipes.html#configuring-loguru-to-be-used-by-a-library-or-an-application),默认不输出内部日志,也不会改动宿主应用的日志配置。
+
+如果需要模型下载·加载进度等内部日志,可以手动开启。
+
+```python
+from loguru import logger
+
+logger.enable("hayakoe")
+```
+
 ## 加载多个说话人时内存增加多少
 
 BERT 由所有说话人共享,每个说话人增加的仅是轻量得多的 synthesizer 部分。
@@ -99,6 +111,6 @@ bash docs/benchmarks/memory/run_all.sh
 - `run_one.py` 运行一个场景并打印一行 JSON。
 - `run_all.sh` 将所有场景在独立 Python 进程中运行,结果汇总到脚本旁的 `results_<timestamp>.jsonl`。
 - RAM 通过 `psutil` 每 50 ms 轮询 RSS 捕获峰值,VRAM 直接取 `torch.cuda.max_memory_allocated()` 值。
-- `gen*` 场景在预热后调用 `torch.cuda.reset_peak_memory_stats()`,将 torch.compile 冷启动排除在峰值之外。
+- 合成场景(`gen1`, `seq4`, `conc4`)在预热后调用 `torch.cuda.reset_peak_memory_stats()`,将 torch.compile 冷启动排除在峰值之外。
 
 如果需要测量,在自己的环境中运行一次比较数字最为准确。

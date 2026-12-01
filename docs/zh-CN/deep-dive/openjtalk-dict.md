@@ -2,17 +2,17 @@
 
 HayaKoe 的日语 G2P(发音转换)依赖 [pyopenjtalk](https://github.com/LemonDoubleHQ/lemon-pyopenjtalk-prebuilt)。
 
-原版 pyopenjtalk 在首次 import 时从网络下载词典,HayaKoe 使用 **将词典打包在 wheel 内的 fork** 消除了此延迟。
+原版 pyopenjtalk 在首次使用时从网络下载词典,HayaKoe 使用 **将词典打包在 wheel 内的 fork** 消除了此延迟。
 
 ## 问题
 
-原版 pyopenjtalk 在 `import pyopenjtalk` 时如果本地没有 OpenJTalk 日语词典(`open_jtalk_dic_utf_8-1.11`,约 23 MB),会 **通过 HTTPS 自动下载**。
+原版 pyopenjtalk 在首次调用 `g2p()` 等文本处理函数时,如果本地没有 OpenJTalk 日语词典(`open_jtalk_dic_utf_8-1.11`,约 23 MB),会 **通过 HTTPS 自动下载**。
 
-下载后缓存在 `~/.local/share/pyopenjtalk/`,之后不会再次下载。
+下载的词典会解压到 pyopenjtalk 包目录内,之后不会再次下载。
 
 但 Docker 容器每次都从空文件系统开始,因此 **每次启动容器都会重复下载**。
 
-在网络被阻断的环境中 import 本身会失败。
+在网络被阻断的环境中首次文本处理会失败。
 
 ## 实现
 
@@ -34,6 +34,6 @@ site-packages/pyopenjtalk/
 
 ## 改善效果
 
-- 首次 import 时完全消除网络调用
+- 首次使用时完全消除网络调用
 - 在离线·封闭网络环境中安装后立即可用
 - Docker 镜像构建结果与网络状态无关保持一致

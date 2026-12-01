@@ -1,6 +1,6 @@
 # ④ 部署 (HF · S3 · 本地)
 
-训练完成后 `<dataset>/exports/<model_name>/` 下会集中最终模型文件。
+训练完成后 `<dataset>/exports/<model_name>/` 下会集中各检查点的模型文件。
 
 将此文件夹上传到 **HuggingFace Hub / S3 / 本地文件夹** 中的某一个,然后在其他机器上用 `TTS().load("我的名字", source="hf://me/my-voices")` 一行代码即可重新下载使用 — 这就是 `cli publish` 的作用。
 
@@ -12,7 +12,7 @@
 uv run poe cli
 ```
 
-在主菜单中选择 **发布说话人** 后会按以下顺序询问。
+在主菜单中选择 **部署 (Publish)** 后会按以下顺序询问。
 
 1. 要部署的数据集(或外部文件夹)
 2. 后端 — CPU / GPU / CPU + GPU
@@ -28,7 +28,7 @@ uv run poe cli
 
 有两种对象。
 
-- **训练 dataset** — `data/dataset/<name>/exports/<model>/` 中有最终文件的数据集会自动列出。
+- **训练 dataset** — `data/dataset/<name>/exports/<model>/` 中有训练结果文件的数据集会自动列出。
 - **从其他文件夹直接选择** — 训练在其他地方完成,只有 HayaKoe 格式文件夹时,直接输入路径。
 
 ::: details 从外部文件夹导入时需要的文件
@@ -63,7 +63,7 @@ CPU + GPU (推荐)  — 同时部署到两种环境
 
 ## 4. 选择目标位置
 
-有三个选项。只需首次输入一次凭证,之后会以 `chmod 600` 保存到 `dev-tools/.env`,下次会跳过提示。
+有三个选项。首次输入凭证时如果选择保存,会以 `chmod 600` 保存到 `dev-tools/.env`,之后不会再次询问。
 
 ### HuggingFace Hub
 
@@ -179,7 +179,7 @@ BERT 模型不会被上传。运行时默认从官方仓库(`hf://lemondouble/ha
 
 #### 转换对象 — 说话人专属的两个模型
 
-**Synthesizer (VITS 解码器)**
+**Synthesizer (VITS 整体模型)**
 
 接收音素序列 + BERT 嵌入 + 风格向量作为输入,生成实际波形(waveform)的核心模型。由于每个说话人训练不同,部署对象的大部分都是这个模型。
 
@@ -188,7 +188,7 @@ BERT 模型不会被上传。运行时默认从官方仓库(`hf://lemondouble/ha
 
 **Duration Predictor**
 
-预测每个音素应该发音多长时间。如果预测不准确,句子边界的 pause·节奏处理会不自然。
+预测每个音素应该发音多长时间。运行时用此预测决定句间静音(pause)的长度,因此如果预测不准确,句间停顿会不自然。
 
 - 函数: `export_duration_predictor`
 - 输出: `duration_predictor.onnx`
@@ -225,7 +225,7 @@ ONNX export 是"实际让模型跑一遍,同时记录计算图"的 **追踪** �
 
 如果目标位置已存在同名的 `speakers/<speaker-name>/`,会 **先询问是否覆盖**。确认后仅清理该说话人目录并重新上传 — 同仓库中的其他说话人不受影响。
 
-README 也遵循同样原则。如果仓库根目录没有 README 则自动生成四语(ko/en/ja/zh)模板一起上传,已存在则显示 diff 后询问是否覆盖。
+README 也遵循同样原则。如果仓库根目录没有 README 则自动生成四语(ko/en/ja/zh)模板并询问是否一起上传,已存在则显示 diff 后询问是否覆盖。
 
 ## 8. 上传后自动验证
 
@@ -245,7 +245,7 @@ README 也遵循同样原则。如果仓库根目录没有 README 则自动生�
 3. 合成固定文本 `"テスト音声です。"`
 4. 将结果 wav 保存到 `dev-tools/.verify_audio/<name>_<cpu|cuda>.wav`
 
-GPU 验证前会重置全局 BERT / dynamo / CUDA 缓存以避免相互影响。
+GPU 验证结束后会重置全局 BERT / dynamo / CUDA 缓存,以免影响同一进程中接下来的 GPU 验证。
 :::
 
 ## 在运行时下载使用
@@ -274,5 +274,5 @@ audio = tts.speakers["tsukuyomi"].generate("こんにちは。")
 
 ## 下一步
 
-- 下载使用:[服务器部署](/zh-CN/deploy/)
+- 在服务器中加载使用:[服务器部署](/zh-CN/deploy/)
 - 运行时选择哪个后端:[后端选择](/zh-CN/deploy/backend)
