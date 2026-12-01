@@ -2,9 +2,9 @@
 
 원본 Style-Bert-VITS2 는 PyTorch 기반이라 CPU 단독으로 실시간 추론이 어려웠습니다.
 
-HayaKoe 는 **BERT 를 Q8 양자화된 ONNX 로, Synthesizer 를 FP32 ONNX 로** 내보내고 ONNX Runtime 위에서 실행하여, CPU 추론 속도를 **텍스트 길이에 따라 1.5× ~ 3.3× 까지 향상** 시켰습니다.
+HayaKoe 는 **BERT 를 Q8 양자화된 ONNX 로, Synthesizer 를 FP32 ONNX 로** 내보내고 ONNX Runtime 위에서 실행하여, CPU 추론 속도를 **텍스트 길이에 따라 1.3× ~ 3.2× 향상** 시켰습니다.
 
-동시에 1 화자 로드 시 RAM 사용량을 **5,122 MB → 2,346 MB (−54 %)** 로 줄였습니다.
+동시에 1 화자 추론 시 Peak RAM 을 **7,737 MB → 1,385 MB (−82 %)** 로 줄였습니다.
 
 동일한 경로 덕분에 **x86_64 뿐 아니라 aarch64 (Raspberry Pi 등) 에서도 같은 코드로 동작** 합니다.
 
@@ -12,8 +12,8 @@ HayaKoe 는 **BERT 를 Q8 양자화된 ONNX 로, Synthesizer 를 FP32 ONNX 로**
 
 원본 SBV2 (CPU, PyTorch FP32) 에는 두 가지 아쉬운 점이 있었습니다.
 
-- **속도** — 텍스트가 길어질수록 추론 시간이 오디오 길이보다 가파르게 늘어납니다. short (1.7 s 분량) 에서는 배속 1.52× 수준이지만, xlong (38.5 s 분량) 에서는 추론 35.3 초 · 배속 1.09× 로 실시간을 간신히 따라가는 수준까지 떨어집니다.
-- **메모리** — 1 화자 추론 시 Peak 메모리 약 5 GB 이상은 부담스러운 규모입니다.
+- **속도** — 텍스트가 길어질수록 추론 시간이 오디오 길이보다 가파르게 늘어납니다. short (1.5 s 분량) 에서는 배속 1.54× 수준이지만, xlong (약 43 s 분량) 에서는 추론 32.5 초 · 배속 1.34× 로 떨어집니다.
+- **메모리** — 1 화자 추론 시 Peak 메모리 약 7.7 GB 는 부담스러운 규모입니다.
 
 ## 분석
 
@@ -113,18 +113,18 @@ BERT 양자화와 Synthesizer 그래프 최적화는 모두 ONNX Runtime 위에�
 
 배속 은 오디오 길이 / 추론 시간 (값이 클수록 빠름).
 
-| 구성 | short (1.7 s) | medium (7.6 s) | long (10.7 s) | xlong (38.5 s) |
+| 구성 | short (1.5 s) | medium (8 s) | long (15 s) | xlong (43 s) |
 |---|---|---|---|---|
-| SBV2 PyTorch FP32 | 1.52× | 2.27× | 2.16× | 1.09× |
-| SBV2 ONNX FP32 | 1.76× | 3.09× | 3.26× | 2.75× |
-| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2.50×** | **3.35×** | **3.33×** | **3.60×** |
+| SBV2 PyTorch FP32 | 1.54× | 2.36× | 1.87× | 1.34× |
+| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2.26×** | **3.15×** | **3.99×** | **4.26×** |
 
-PyTorch FP32 대비 속도 향상은 **텍스트 길이에 따라 1.5× ~ 3.3×** 입니다.
+PyTorch FP32 대비 속도 향상은 **텍스트 길이에 따라 1.3× ~ 3.2×** 입니다.
 
-### 메모리 (1 화자 로드 기준)
+측정 스크립트는 [`docs/benchmarks/compare/run.py`](https://github.com/LemonDouble/hayakoe/blob/main/docs/benchmarks/compare/run.py) 이고, 원본은 PyPI 의 `style-bert-vits2` 2.5.0 을 같은 화자(`jvnv-F1-jp`) · 같은 텍스트로 실행했습니다 (Ryzen 9 3950X · RTX 3080, 5 회 중앙값).
+
+### 메모리 (1 화자 추론 Peak)
 
 | 구성 | RAM |
 |---|---|
-| SBV2 PyTorch FP32 | 5,122 MB |
-| SBV2 ONNX FP32 | 2,967 MB |
-| **HayaKoe (Q8 BERT + FP32 ONNX)** | **2,346 MB** (−54 %) |
+| SBV2 PyTorch FP32 | 7,737 MB |
+| **HayaKoe (Q8 BERT + FP32 ONNX)** | **1,385 MB** (−82 %) |

@@ -21,19 +21,19 @@ hero:
 
 features:
   - title: CPU 실시간 추론
-    details: "ONNX 최적화로 Style-Bert-VITS2 대비 짧은 텍스트는 1.5배, 긴 텍스트는 3.3배 빠른 CPU 단독 추론.<br>GPU에서는 PyTorch로 한층 더 빨라집니다."
+    details: "ONNX 최적화로 Style-Bert-VITS2 대비 텍스트 길이에 따라 1.3~3.2배 빠른 CPU 단독 추론.<br>GPU에서는 PyTorch로 한층 더 빨라집니다."
     link: /deep-dive/onnx-optimization
     linkText: 어떻게 했나
   - title: AMD64 · ARM64 어디서나
     details: "x86_64 · aarch64 Linux 모두 같은 명령 하나로 설치.<br>Raspberry Pi 같은 ARM 보드에서도 CPU 추론이 그대로 돕니다."
     link: /quickstart/benchmark#라즈베리파이-4b-에서는-어떨까
     linkText: 라즈베리파이 벤치마크
-  - title: 메모리 47% 절감
-    details: "BERT Q8 양자화로 PyTorch 대비 RAM 47% 절감.<br>CPU 모드 약 2.0 GB RAM, GPU 모드 약 1.7 GB VRAM."
+  - title: 메모리 82% 절감
+    details: "Style-Bert-VITS2 대비 CPU RAM 82%, GPU VRAM 70% 절감.<br>1 화자 기준 CPU 모드 약 1.4 GB RAM, GPU 모드 약 1.7 GB VRAM."
     link: /deep-dive/onnx-optimization
     linkText: 어떻게 했나
   - title: 다화자도 가볍게
-    details: "BERT를 모든 화자가 공유하는 구조.<br>화자 하나를 추가해도 RAM은 ~300 MB만 더 듭니다."
+    details: "BERT를 모든 화자가 공유하는 구조.<br>화자 하나를 추가해도 RAM은 약 330 MB만 더 듭니다."
     link: /deploy/fastapi
     linkText: 다화자 서빙
   - title: 문장 단위 스트리밍
