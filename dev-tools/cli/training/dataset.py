@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -80,6 +81,22 @@ def _count_feature_files(train_list: Path, val_list: Path, suffix: str, append: 
                 if os.path.exists(_feature_path(wav_path, suffix, append)):
                     done += 1
     return done, total
+
+
+_CHECKPOINT_RE = re.compile(r"_e(\d+)_s(\d+)\.safetensors$")
+
+
+def sorted_checkpoints(directory: Path) -> list[Path]:
+    """``*.safetensors`` 를 학습 순서(epoch, step)로 정렬한다.
+
+    이름순으로 정렬하면 ``_e9_s900`` 이 ``_e10_s1000`` 보다 뒤에 온다.
+    """
+    def training_order(path: Path) -> tuple[int, int, str]:
+        match = _CHECKPOINT_RE.search(path.name)
+        epoch, step = (int(match.group(1)), int(match.group(2))) if match else (-1, -1)
+        return epoch, step, path.name
+
+    return sorted(directory.glob("*.safetensors"), key=training_order)
 
 
 def get_model_name(config_path: Path) -> str:

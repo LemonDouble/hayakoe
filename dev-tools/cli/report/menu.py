@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from cli.i18n import t
-from cli.training.dataset import DatasetInfo, discover_datasets, get_model_name
+from cli.training.dataset import DatasetInfo, discover_datasets, get_model_name, sorted_checkpoints
 from cli.ui.browser import open_in_browser
 from cli.ui.console import console
 from cli.ui.prompts import select_from_list, confirm
@@ -34,7 +34,7 @@ def _find_checkpoints(dataset_path: Path) -> list[Path]:
     exports_dir = dataset_path / "exports" / model_name
     if not exports_dir.exists():
         return []
-    return sorted(exports_dir.glob("*.safetensors"))
+    return sorted_checkpoints(exports_dir)
 
 
 def _has_exports(ds: DatasetInfo) -> bool:

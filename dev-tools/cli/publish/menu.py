@@ -36,7 +36,7 @@ from cli.publish.credentials import (
     load_env_file,
 )
 from cli.publish.destinations import Destination, make_destination
-from cli.training.dataset import DatasetInfo, discover_datasets
+from cli.training.dataset import DatasetInfo, discover_datasets, sorted_checkpoints
 from cli.ui.console import console
 from cli.ui.prompts import confirm, edit_value, select_from_list, text_input
 
@@ -58,7 +58,7 @@ class PublishSource:
         config_path: ``config.json`` 절대 경로. ``num_styles`` / ``style2id``
             가 반드시 포함돼 있어야 런타임에서 style 로딩이 정확해짐.
         style_vectors_path: ``style_vectors.npy`` 절대 경로.
-        checkpoints: 선택 가능한 ``.safetensors`` 목록 (mtime 오름차순).
+        checkpoints: 선택 가능한 ``.safetensors`` 목록 (학습 순서).
         existing_onnx_dir: 이미 ``synthesizer.onnx`` 가 있는 디렉토리
             (있으면 재사용). ``None`` 이면 export 필요.
         onnx_export_dir: export 가 필요한 경우 내보낼 디렉토리. dataset
@@ -101,7 +101,7 @@ def _publish_source_from_dataset(ds: DatasetInfo) -> Optional[PublishSource]:
     if not style_vectors.exists():
         return None
 
-    checkpoints = sorted(exports.glob("*.safetensors"))
+    checkpoints = sorted_checkpoints(exports)
     if not checkpoints:
         return None
 
@@ -136,7 +136,7 @@ def _publish_source_from_folder(folder: Path) -> PublishSource:
     if not style_vectors.exists():
         raise ValueError(t("publish.source.no_style", path=folder))
 
-    checkpoints = sorted(folder.glob("*.safetensors"))
+    checkpoints = sorted_checkpoints(folder)
     if not checkpoints:
         raise ValueError(t("publish.source.no_safetensors", path=folder))
 
