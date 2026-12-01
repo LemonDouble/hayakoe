@@ -22,7 +22,7 @@ def default_cache_dir() -> Path:
     """기본 캐시 디렉토리.
 
     우선순위: ``HAYAKOE_CACHE`` env → ``$CWD/hayakoe_cache``.
-    HuggingFace / S3 / 로컬 여부와 무관하게 모든 소스는 이 루트 아래에 캐싱된다.
+    HuggingFace / S3 소스는 이 루트 아래에 캐시되고, 로컬 소스는 캐시하지 않는다.
     """
     env = os.environ.get("HAYAKOE_CACHE")
     if env:

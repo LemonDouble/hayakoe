@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import threading
+import warnings
 from pathlib import Path
 from typing import Optional, Union
 
@@ -49,7 +50,7 @@ class TTS:
 
     ``device`` 에 따라 백엔드를 자동 선택한다:
       - CPU → ONNX Runtime (Q8 BERT + FP32 Synthesizer)
-      - CUDA → PyTorch FP32 + ``torch.compile``
+      - CUDA → PyTorch FP32 (``prepare(compile=True)`` 로 BERT 에 ``torch.compile`` 적용 가능)
 
     기본 흐름 — **체이닝 지원**::
 
@@ -74,8 +75,8 @@ class TTS:
         TTS(device="cuda").load("jvnv-F1-jp").prepare()
 
     캐시 위치는 ``cache_dir`` 또는 ``HAYAKOE_CACHE`` env 로 제어하며,
-    기본값은 ``$CWD/hayakoe_cache`` 다. HuggingFace / S3 / 로컬 모든 소스가
-    같은 루트 아래에 저장된다.
+    기본값은 ``$CWD/hayakoe_cache`` 다. HuggingFace / S3 소스는 이 루트 아래에
+    캐시되고, 로컬 소스는 원래 경로를 그대로 읽는다.
     """
 
     def __init__(
@@ -221,9 +222,6 @@ class TTS:
         - ``"cpu"`` → ONNX BERT Q8 + ``onnx/speakers/<name>/*``
         - ``"cuda"`` → PyTorch BERT FP32 + ``pytorch/speakers/<name>/*``
 
-        pyopenjtalk 사전도 함께 받아 둔다 (wheel 미포함 — 안 받아 두면
-        런타임 첫 합성이 GitHub 에서 사전을 다운로드하게 된다).
-
         이후 런타임에서 동일한 ``cache_dir`` 로 ``TTS().load(...).prepare()``
         를 호출하면 캐시에서 즉시 로드된다. GPU 가 빌드 환경에 없어도 되며,
         BERT 가중치는 모델 자체에 올라가지 않는다.
@@ -235,12 +233,6 @@ class TTS:
 
         for name, source in self._specs.items():
             source.fetch(_speaker_prefix(backend, name))
-
-        # pyopenjtalk 사전(~22MB)은 첫 g2p 호출 시 site-packages 로 다운로드
-        # 된다. 여기서 한 번 호출해 빌드 레이어에 미리 박아 둔다.
-        import pyopenjtalk
-
-        pyopenjtalk.g2p("あ")
 
         logger.info(
             f"Pre-downloaded ({backend}) → {self._cache_dir} "
@@ -390,8 +382,9 @@ class TTS:
                 for sample in samples:
                     speaker.generate(sample, style=style)
             except Exception as e:
-                logger.warning(
-                    f"Warmup failed for speaker '{speaker.name}': {e}"
+                # hayakoe 로거는 기본으로 꺼져 있으므로, 실패를 놓치지 않게 경고로 알린다.
+                warnings.warn(
+                    f"Warmup failed for speaker '{speaker.name}': {e}", RuntimeWarning,
                 )
                 continue
             logger.info(

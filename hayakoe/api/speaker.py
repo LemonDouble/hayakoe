@@ -227,16 +227,15 @@ class Speaker:
         """텍스트에서 음성을 생성한다 (thread-safe).
 
         여러 문장이 포함된 텍스트는 문장 경계(。！？!?\\n)에서
-        자동 분할하여 개별 추론 후 연결한다. PyTorch 백엔드에서는
-        전체 텍스트를 Duration Predictor로 한 번 돌려 문장 경계의 자연스러운
-        무음 길이를 예측하고, 이를 문장 사이 gap에 반영한다. ONNX 백엔드는
-        최소 80ms 폴백을 사용한다.
+        자동 분할하여 개별 추론 후 연결한다. 전체 텍스트를 Duration Predictor로
+        한 번 돌려 문장 경계의 자연스러운 무음 길이를 예측하고, 이를 문장 사이
+        gap에 반영한다. ``duration_predictor.onnx`` 가 없는 ONNX 화자는 최소
+        80ms 폴백을 사용한다.
 
         Args:
             text: 합성할 텍스트.
             lang: 언어. 현재 일본어(``Languages.JP``)만 지원.
-            style: 감정 스타일. ``"Neutral"``, ``"Happy"``, ``"Sad"``,
-                ``"Angry"``, ``"Fear"``, ``"Surprise"``, ``"Disgust"``.
+            style: 스타일 이름. 화자마다 다르므로 ``speaker.styles`` 로 확인한다.
             speaker_id: 멀티 화자 모델용 화자 ID.
             speed: 말속도. 1.0 = 보통, <1.0 = 빠름, >1.0 = 느림.
             sdp_ratio: SDP/DP 비율 (0.0-1.0). 높을수록 억양 변화 큼.
@@ -403,9 +402,9 @@ class Speaker:
         완료된 순서대로 yield한다. 첫 문장이 완성되는 즉시
         재생을 시작할 수 있어 체감 지연이 줄어든다.
 
-        PyTorch 백엔드에서는 시작 전 Duration Predictor로 전체
-        텍스트의 문장 경계 무음 길이를 예측하여 각 문장 사이 gap에 반영한다.
-        ONNX 백엔드는 최소 80ms 폴백을 사용한다.
+        두 번째 문장부터는 Duration Predictor로 예측한 문장 경계 무음 길이를
+        gap에 반영한다. ``duration_predictor.onnx`` 가 없는 ONNX 화자는 최소
+        80ms 폴백을 사용한다.
 
         Args:
             text: 합성할 텍스트.
@@ -1013,7 +1012,8 @@ def _pause_target(
 ) -> float:
     """예측된 문장 경계 pause 목록에서 해당 경계의 목표 무음 길이를 조회한다.
 
-    예측값이 없거나 (ONNX 백엔드) 범위 밖이면 최소 pause를 반환한다.
+    예측값이 없거나 (``duration_predictor.onnx`` 가 없는 ONNX 화자) 범위 밖이면
+    최소 pause를 반환한다.
     """
     if boundary_pauses and 0 <= boundary_idx < len(boundary_pauses):
         return boundary_pauses[boundary_idx]
