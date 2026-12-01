@@ -257,7 +257,8 @@ class Speaker:
 
         Returns:
             ``.save(path)`` 와 ``.to_bytes()`` 메서드를 가진
-            :class:`AudioResult`.
+            :class:`AudioResult`. 발화할 문자가 없는 텍스트(빈 문자열, 구두점만
+            있는 텍스트)는 길이 0인 오디오를 반환한다.
 
         Example::
 
@@ -326,7 +327,13 @@ class Speaker:
         with_timing: bool = False,
     ) -> AudioResult:
         sentences = _split_sentences(text)
-        if len(sentences) <= 1:
+        if not sentences:
+            return AudioResult(
+                sr=self._hps.data.sampling_rate,
+                data=np.zeros(0, dtype=np.int16),
+                timings=[] if with_timing else None,
+            )
+        if len(sentences) == 1:
             audio, timings = self._synthesize_one(text, params)
             return self._to_audio_result(audio, timings if with_timing else None)
 
@@ -414,6 +421,7 @@ class Speaker:
 
         Yields:
             문장별 :class:`AudioResult`. 두 번째 문장부터 앞에 무음이 포함된다.
+            발화할 문자가 없는 텍스트는 아무것도 yield 하지 않는다.
 
         Example::
 
@@ -960,7 +968,7 @@ def _split_sentences(text: str) -> list[str]:
     발화 문자가 없는 조각(구두점만 있는 것)은 독립된 문장이 아니다. 그대로 두면
     합성 시 무음/무성음이 되어 낭비되거나 f0 처리에서 오류를 낸다. 그래서 그런
     조각은 직전 문장에 합치고(맨 앞이면 다음 문장 앞에 붙인다), 결과적으로 모든
-    문장이 발화 내용을 갖도록 한다.
+    문장이 발화 내용을 갖도록 한다. 발화 문자가 하나도 없으면 빈 리스트를 반환한다.
     """
     fragments = [s.strip() for s in _SENTENCE_SPLIT_RE.split(text) if s.strip()]
     sentences: list[str] = []
@@ -974,11 +982,6 @@ def _split_sentences(text: str) -> list[str]:
         else:
             sentences.append(pending + frag)
             pending = ""
-    if pending:  # 전부 구두점뿐인 텍스트
-        if sentences:
-            sentences[-1] += pending
-        else:
-            sentences.append(pending)
     return sentences
 
 
