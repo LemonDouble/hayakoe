@@ -403,9 +403,8 @@ class Speaker:
             for chunk in speaker.stream("こんにちは。元気ですか？"):
                 play(chunk.to_bytes())  # 문장별로 바로 재생
 
-        **Thread safety** — 제너레이터가 살아있는 동안 per-speaker lock 을
-        보유한다. ``close()`` 또는 소진되면 해제되므로 ``for`` 문으로 돌리거나
-        ``try/finally`` 안에서 사용해야 다른 요청이 차단되지 않는다.
+        **Thread safety** — 문장 하나를 합성하는 동안만 per-speaker lock 을
+        잡는다. 청크를 소비하는 쪽이 느려도 같은 화자의 다른 요청을 막지 않는다.
         """
         _validate_lang(lang)
         params = _SynthesisParams(
@@ -414,11 +413,7 @@ class Speaker:
             pitch_scale=pitch_scale, intonation_scale=intonation_scale,
             style_weight=style_weight,
         )
-        self._gen_lock.acquire()
-        try:
-            yield from self._stream_locked(text, params)
-        finally:
-            self._gen_lock.release()
+        yield from self._stream_sentences(text, params)
 
     async def astream(
         self,
@@ -428,12 +423,10 @@ class Speaker:
         """비동기 스트리밍 — 전용 단일 워커 스레드에서 :meth:`stream` 의 각 chunk 를 받아온다.
 
         FastAPI ``StreamingResponse`` 와 조합해 바로 스트리밍할 수 있다.
-        제너레이터 소진 또는 async iterator close 시 lock 이 해제된다.
 
-        스트림 하나가 워커 스레드 하나를 수명 내내 전용한다. asyncio 공유
-        기본 executor 를 청크마다 빌리는 방식은 대기 스트림들이 풀을 다
-        점유하는 순간 lock 보유자가 다음 청크를 꺼낼 스레드를 얻지 못해
-        앱 전체 ``to_thread`` 가 영구 정지하는 데드락이 있었다.
+        스트림 하나가 워커 스레드 하나를 수명 내내 전용한다. 대기 중인 스트림이
+        asyncio 공유 기본 executor 를 점유해 앱 전체 ``to_thread`` 를 막지 않게 하기
+        위해서다.
         """
         gen = self.stream(text, **kwargs)
         loop = asyncio.get_running_loop()
@@ -449,8 +442,7 @@ class Speaker:
             # close 를 같은 워커 스레드에 제출한다. 단일 워커가 next() 와
             # close() 를 자연 직렬화하므로, 합성 중 취소되어도 실행 중인
             # 제너레이터를 닫으려다 나는 ValueError: generator already
-            # executing 이 발생할 수 없고, 진행 중이던 문장이 끝나는 즉시
-            # lock 이 결정적으로 해제된다 (기존에는 GC 시점까지 잔류).
+            # executing 이 발생할 수 없다.
             executor.submit(gen.close)
             executor.shutdown(wait=False)
 
@@ -471,8 +463,7 @@ class Speaker:
             text: 합성할 텍스트.
             **kwargs: :meth:`stream` 과 동일한 파라미터.
 
-        **Thread safety** — :meth:`stream` 과 동일하게 제너레이터가 살아있는
-        동안 per-speaker lock 을 보유한다.
+        **Thread safety** — :meth:`stream` 과 동일하다.
         """
         yield streaming_wav_header(self.sampling_rate)
         for chunk in self.stream(text, **kwargs):
@@ -495,7 +486,7 @@ class Speaker:
         async for chunk in self.astream(text, **kwargs):
             yield chunk.pcm_bytes()
 
-    def _stream_locked(
+    def _stream_sentences(
         self,
         text: str,
         params: _SynthesisParams,
@@ -514,13 +505,14 @@ class Speaker:
         bp = None
 
         for i, sentence in enumerate(sentences):
-            if i == 1:
-                # pause 는 두 번째 청크부터 쓰이므로, 첫 청크 지연을 줄이려고 그 뒤에 예측한다.
-                bp = self._predict_pauses(
-                    text, sentences, params.style, params.style_weight,
-                    params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
-                )
-            audio, _ = self._synthesize_one(sentence, params)
+            with self._gen_lock:
+                if i == 1:
+                    # pause 는 두 번째 청크부터 쓰이므로, 첫 청크 지연을 줄이려고 그 뒤에 예측한다.
+                    bp = self._predict_pauses(
+                        text, sentences, params.style, params.style_weight,
+                        params.speaker_id, params.speed, params.sdp_ratio, params.noise_w,
+                    )
+                audio, _ = self._synthesize_one(sentence, params)
             trailing = _measure_trailing_silence(audio, sr)
             max_peak = max(max_peak, float(np.abs(audio).max()))
             pcm = self._to_pcm(audio, peak=max_peak)
