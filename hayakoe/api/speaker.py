@@ -99,12 +99,14 @@ class Speaker:
         device: str,
         backend: str = "onnx",
         bert_session=None,
+        cpu_threads: Optional[int] = None,
     ) -> None:
         self.name = name
         self._device = device
         self._backend = backend
         self._model_dir = model_dir
         self._bert_session = bert_session
+        self._cpu_threads = cpu_threads
         # generate/stream 호출 직렬화용 per-Speaker lock
         self._gen_lock = threading.Lock()
 
@@ -144,7 +146,7 @@ class Speaker:
 
     def _init_onnx_synth(self):
         """ONNX Synthesizer 세션을 생성한다."""
-        import onnxruntime as ort
+        from hayakoe.models.infer_onnx import create_cpu_session
 
         # synthesizer.onnx 우선, 없으면 synthesizer_q8.onnx
         onnx_path = self._model_dir / "synthesizer.onnx"
@@ -153,11 +155,7 @@ class Speaker:
         if not onnx_path.exists():
             raise FileNotFoundError(f"No synthesizer.onnx in {self._model_dir}")
 
-        sess_opts = ort.SessionOptions()
-        sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        self._synth_session = ort.InferenceSession(
-            str(onnx_path), sess_opts, providers=["CPUExecutionProvider"]
-        )
+        self._synth_session = create_cpu_session(onnx_path, self._cpu_threads)
 
     def _init_onnx_duration_predictor(self):
         """ONNX Duration Predictor 세션을 생성한다 (선택적).
@@ -165,17 +163,13 @@ class Speaker:
         문장 경계 무음 길이 예측에만 사용되며, 파일이 없으면 폴백
         (고정 80ms pause) 으로 동작한다.
         """
-        import onnxruntime as ort
+        from hayakoe.models.infer_onnx import create_cpu_session
 
         onnx_path = self._model_dir / "duration_predictor.onnx"
         if not onnx_path.exists():
             return  # 옵션이므로 조용히 폴백
 
-        sess_opts = ort.SessionOptions()
-        sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        self._dp_session = ort.InferenceSession(
-            str(onnx_path), sess_opts, providers=["CPUExecutionProvider"]
-        )
+        self._dp_session = create_cpu_session(onnx_path, self._cpu_threads)
 
     def _ensure_pytorch_model(self) -> SynthesizerTrnJPExtra:
         """PyTorch 모델을 지연 로드한다."""

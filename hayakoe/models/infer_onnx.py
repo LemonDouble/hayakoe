@@ -6,7 +6,8 @@ CPU 속도 최적화를 위해 PyTorch 추론을 ONNX Runtime으로 대체한다
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from pathlib import Path
+from typing import Any, Optional, Union
 
 import numpy as np
 import onnxruntime as ort
@@ -21,6 +22,18 @@ from hayakoe.nlp.japanese.g2p import text_to_sep_kata
 # 메모리를 세션마다 계속 보유한다.
 SHRINK_ARENA = ort.RunOptions()
 SHRINK_ARENA.add_run_config_entry("memory.enable_memory_arena_shrinkage", "cpu:0")
+
+
+def create_cpu_session(
+    onnx_path: Union[str, Path], cpu_threads: Optional[int],
+) -> ort.InferenceSession:
+    sess_opts = ort.SessionOptions()
+    sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    if cpu_threads is not None:
+        sess_opts.intra_op_num_threads = cpu_threads
+    return ort.InferenceSession(
+        str(onnx_path), sess_opts, providers=["CPUExecutionProvider"],
+    )
 
 
 def extract_bert_feature_onnx(

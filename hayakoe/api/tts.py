@@ -80,6 +80,7 @@ class TTS:
         cache_dir: Union[str, Path, None] = None,
         bert_source: str = DEFAULT_BERT_SOURCE,
         hf_token: Optional[str] = None,
+        cpu_threads: Optional[int] = None,
     ) -> None:
         """TTS 엔진 스펙을 등록한다 (실제 로드는 :meth:`prepare` 에서).
 
@@ -91,12 +92,16 @@ class TTS:
                 기본 ``hf://lemondouble/hayakoe`` — 자체 재배포가 필요할 때
                 ``s3://...`` 또는 ``hf://your/repo`` 로 덮어쓸 수 있다.
             hf_token: private HuggingFace repo 접근용 토큰.
+            cpu_threads: CPU(ONNX) 세션 하나가 쓰는 스레드 수. 기본은 물리 코어 수.
+                여러 화자를 동시에 서빙하면 세션끼리 코어를 다투므로
+                ``코어 수 ÷ 예상 동시 요청 수`` 정도로 낮추면 처리량이 오른다.
         """
         self._device = device
         self._cache_dir = (
             Path(cache_dir).expanduser().resolve() if cache_dir else default_cache_dir()
         )
         self._hf_token = hf_token
+        self._cpu_threads = cpu_threads
         self._bert_source = parse_source(
             bert_source, self._cache_dir, token=hf_token,
         )
@@ -303,7 +308,7 @@ class TTS:
             )
 
         if self._backend == "onnx":
-            import onnxruntime as ort
+            from hayakoe.models.infer_onnx import create_cpu_session
 
             onnx_dir = self._bert_source.fetch(_BERT_PREFIX["onnx"])
             onnx_path = onnx_dir / "bert_q8.onnx"
@@ -312,13 +317,7 @@ class TTS:
                     f"bert_q8.onnx not found under {onnx_dir}"
                 )
             logger.info(f"Loading ONNX BERT from {onnx_path.name}...")
-            sess_opts = ort.SessionOptions()
-            sess_opts.graph_optimization_level = (
-                ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-            )
-            self._bert_session = ort.InferenceSession(
-                str(onnx_path), sess_opts, providers=["CPUExecutionProvider"],
-            )
+            self._bert_session = create_cpu_session(onnx_path, self._cpu_threads)
         else:
             model_dir = self._bert_source.fetch(_BERT_PREFIX["pytorch"])
             if bert_models.is_model_loaded():
@@ -340,6 +339,7 @@ class TTS:
             device=self._device,
             backend=self._backend,
             bert_session=self._bert_session,
+            cpu_threads=self._cpu_threads,
         )
         self._speakers[name] = speaker
 
