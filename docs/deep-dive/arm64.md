@@ -7,9 +7,9 @@ HayaKoe 는 x86_64 뿐 아니라 **aarch64 (ARM64) Linux 에서도 동일한 코
 두 가지 조건이 갖춰져 있기 때문입니다.
 
 - **ONNX Runtime** 이 aarch64 빌드를 공식 제공합니다.
-- **pyopenjtalk** 의 자체 fork ([lemon-pyopenjtalk-prebuilt](https://github.com/LemonDoubleHQ/lemon-pyopenjtalk-prebuilt)) 가 aarch64 wheel 을 빌드합니다 (→ [OpenJTalk 사전 번들링](./openjtalk-dict)).
+- **pyopenjtalk** 의 자체 fork ([lemon-pyopenjtalk-prebuilt](https://github.com/LemonDoubleHQ/lemon-pyopenjtalk-prebuilt)) 가 0.0.10 부터 aarch64 Linux wheel 을 제공합니다 (→ [OpenJTalk 사전 번들링](./openjtalk-dict)).
 
-이로 인해 Apple Silicon (macOS) 에서도 동작할 것으로 예상하지만, 테스트 장비가 없어 확인하지 못했습니다.
+Apple Silicon (macOS) 용 wheel 은 제공하지 않으므로, macOS 에서는 pyopenjtalk 를 소스에서 빌드해야 합니다 (C/C++ 컴파일러와 CMake 필요). 테스트 장비가 없어 macOS 동작은 확인하지 못했습니다.
 
 대신 Raspberry Pi 4B 에서 동작하는 것은 확인했습니다.
 

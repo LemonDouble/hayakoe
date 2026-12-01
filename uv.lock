@@ -1437,7 +1437,7 @@ dev = [
 requires-dist = [
     { name = "boto3", marker = "extra == 's3'", specifier = ">=1.26" },
     { name = "huggingface-hub", specifier = ">=0.20" },
-    { name = "lemon-pyopenjtalk-prebuilt", specifier = "==0.0.9" },
+    { name = "lemon-pyopenjtalk-prebuilt", specifier = "==0.0.10" },
     { name = "loguru", specifier = ">=0.7,<0.8" },
     { name = "num2words", specifier = ">=0.5.12,<0.6" },
     { name = "numpy", specifier = ">=2.0" },
@@ -1772,23 +1772,27 @@ wheels = [
 
 [[package]]
 name = "lemon-pyopenjtalk-prebuilt"
-version = "0.0.9"
+version = "0.0.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "numpy", version = "2.4.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b8/c3/4698b208e0aa424f62f2bd33df5b8ee3f2211f88d7ec9a6b46ed0ddd81d3/lemon_pyopenjtalk_prebuilt-0.0.9.tar.gz", hash = "sha256:a58409ff66be4a40142984225bf1eaeb372ede3cf7c3b492545d0971d0262bea", size = 24890015, upload-time = "2026-04-17T01:30:29.016Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1b/0d/2ce01764e21d83a8e34a8e37fc8cfe71af251872041f7a78df8366d4e523/lemon_pyopenjtalk_prebuilt-0.0.10.tar.gz", hash = "sha256:1fab0b6b34331d87246288ea3ad2faa151252b1ef72676f4b252ce6ea266a03a", size = 24890137, upload-time = "2026-04-17T05:36:56.203Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4f/f6/e8e5498cb63a793e5679dea543de40b65d7452d7e336fc3d9ef0fc4385d9/lemon_pyopenjtalk_prebuilt-0.0.9-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a1f473eaa66c9ef05f51dac29a34dd0d7a45d5a1ab346e8cc99573a1d1656d28", size = 30288388, upload-time = "2026-04-17T01:30:01.547Z" },
-    { url = "https://files.pythonhosted.org/packages/e5/a2/00b31db7b26a81b059a14ca986bd25baddbf65b8bf25b7dacb59d3bd7094/lemon_pyopenjtalk_prebuilt-0.0.9-cp310-cp310-win_amd64.whl", hash = "sha256:f5814f5e6818a58bb6f85e2eab4a92562e870b49d059048bacc28690b0c99052", size = 24652011, upload-time = "2026-04-17T01:30:04.287Z" },
-    { url = "https://files.pythonhosted.org/packages/31/c8/997d6bd26f8bf51419be17e61fabd55eecb96bc12839068ead89547b7fed/lemon_pyopenjtalk_prebuilt-0.0.9-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a2b650f80ee7af7c649ef136047ec03765b1e6baf1c539ddd5fda39bc5f49c4d", size = 30334140, upload-time = "2026-04-17T01:30:07.085Z" },
-    { url = "https://files.pythonhosted.org/packages/64/5f/1adddc48329cefbcd89c72fbbcaf884b802017240101f4a70c3babe57454/lemon_pyopenjtalk_prebuilt-0.0.9-cp311-cp311-win_amd64.whl", hash = "sha256:e8d04c5151cc26fdc7f62abb9eb101ed64073cfc41135dba4fc2dab508da2ce4", size = 24652264, upload-time = "2026-04-17T01:30:09.236Z" },
-    { url = "https://files.pythonhosted.org/packages/80/b3/d0123482bbc98980de54e94d67b665f52f02331bc1eb75d42231968d27cc/lemon_pyopenjtalk_prebuilt-0.0.9-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:0d5714f3c70a97dc8371da958f8d17c723c0f41f830f475fbe98406fc44386fe", size = 30346212, upload-time = "2026-04-17T01:30:12.155Z" },
-    { url = "https://files.pythonhosted.org/packages/f9/49/e7a6aba574801ad4ad9244db2964e039bb8749b1ec6954f40c0a8ac58b4f/lemon_pyopenjtalk_prebuilt-0.0.9-cp312-cp312-win_amd64.whl", hash = "sha256:46a84acb5d8edd749fbe085a79d2e24b71a565761aff744451754c9d4972dd82", size = 24653703, upload-time = "2026-04-17T01:30:14.892Z" },
-    { url = "https://files.pythonhosted.org/packages/34/49/d45784ce80d8b190fbb79a84607eeb7532732f8be1884e3876324da31f85/lemon_pyopenjtalk_prebuilt-0.0.9-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:b0d35570e238bed54acf4a51da9e9fa46574dbe55763133778571a7d21be8585", size = 30349421, upload-time = "2026-04-17T01:30:17.976Z" },
-    { url = "https://files.pythonhosted.org/packages/b2/f3/1e0b098b42de8475856c3d65098f3451988543f4eb3722bc4b3520b0a1a1/lemon_pyopenjtalk_prebuilt-0.0.9-cp313-cp313-win_amd64.whl", hash = "sha256:256a6643c5e42d7a873385c16d2e720d934ebe4030bb1c6fce9980de076fa66d", size = 24653870, upload-time = "2026-04-17T01:30:21.038Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/8d/384461e28777164384f010064ea0a6671c88cdffc55e2202fdc94e14a7f8/lemon_pyopenjtalk_prebuilt-0.0.10-cp310-cp310-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1777d994ce346017996c0ed837825ed85bc877c7af8d238b0a0df9931b248d7c", size = 30230785, upload-time = "2026-04-17T05:36:00.093Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/5a/a22417641421f7dce59b7b14f9506d7aa11647b9a65b6bf1dc9c3ffd5e71/lemon_pyopenjtalk_prebuilt-0.0.10-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:03aa8fb8cc4658a9b4a6ddb650105eea496239ebba8787308ec3d50942072d83", size = 30288476, upload-time = "2026-04-17T05:36:03.611Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/ca/a3571d7d772ff47146a1008d6e5c63fbce475f4e0e836c5319cb61438521/lemon_pyopenjtalk_prebuilt-0.0.10-cp310-cp310-win_amd64.whl", hash = "sha256:efce2da6794150f2d98265aac6cac89be14e0275268d0947432e29e095a335b3", size = 24652101, upload-time = "2026-04-17T05:36:07.365Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/7f/a330e03edf9a87fdcc6e39ae1268ee75bcf0bd35c0ee1a17ca1006dbda8b/lemon_pyopenjtalk_prebuilt-0.0.10-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1aab80c9d7a480c598abfe0c81e13dddb54de63819285a597269abc435a20d5c", size = 30279745, upload-time = "2026-04-17T05:36:11.522Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/9a/7050263f10def6c5d93479d95515f86818ff4fdcc20b835c4822f3807989/lemon_pyopenjtalk_prebuilt-0.0.10-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:57885455756ffdaffef4284cf43d4683d754381c1c245af8004c8d3aad64ea3e", size = 30334234, upload-time = "2026-04-17T05:36:15.069Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/bf/381dc4ff39d45facaa1c1ea9df2cb1db7340baba09ced51d1f0e4dad36f2/lemon_pyopenjtalk_prebuilt-0.0.10-cp311-cp311-win_amd64.whl", hash = "sha256:202df73f98f85ce41a2e4f215868378f24f51a43b7297e56e1e55cfffcf630ff", size = 24652353, upload-time = "2026-04-17T05:36:18.378Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/b1/774aeea550a8dd21e1565fcfd54312e501d2ae28dd5d1fb3c85088fb8baa/lemon_pyopenjtalk_prebuilt-0.0.10-cp312-cp312-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:63b86cddb8129a8a02f39dc2e9f00d4f0649bc37e6e6d591cda7a59490a91f16", size = 30285567, upload-time = "2026-04-17T05:36:22.603Z" },
+    { url = "https://files.pythonhosted.org/packages/53/1c/e05e672b24f920eb038914eaf13a7b430f27e322f02907a43625dcf295f5/lemon_pyopenjtalk_prebuilt-0.0.10-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:f1c0becec103e8ec514c98eb923e53dbab46709eb141bb5c26c7e99c40a9d233", size = 30346301, upload-time = "2026-04-17T05:36:26.566Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/ba/d80cf0e9b9be9c8d8d497fd1fc44bc34d93faa4046da707b59fa24f0751c/lemon_pyopenjtalk_prebuilt-0.0.10-cp312-cp312-win_amd64.whl", hash = "sha256:dfca71c1e5ffe548b9e7490acb1ec946f1603c43f110d7783c1409188badb549", size = 24653790, upload-time = "2026-04-17T05:36:30.227Z" },
+    { url = "https://files.pythonhosted.org/packages/59/77/68f1d70d4af53062a3bac03c2d12cf965d8e7525101a341cba7cb77c9f37/lemon_pyopenjtalk_prebuilt-0.0.10-cp313-cp313-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1d3d6dae2afb9170993c575dcfe815393f3e7b7567d07a8443654f3bae0a5df6", size = 30284512, upload-time = "2026-04-17T05:36:33.772Z" },
+    { url = "https://files.pythonhosted.org/packages/4c/2c/23804e90a77f4401ceed76a6dab5e7c676a47a94267aee055ac4080a6a5d/lemon_pyopenjtalk_prebuilt-0.0.10-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:689ddc225b711b1870050860d14c262d087e1c5695c8e8927270e707b630aa53", size = 30349512, upload-time = "2026-04-17T05:36:37.59Z" },
+    { url = "https://files.pythonhosted.org/packages/38/13/f9b7b8ca0db87f92df5bd161122f368b08e0f485ed8d982a7175959ec43a/lemon_pyopenjtalk_prebuilt-0.0.10-cp313-cp313-win_amd64.whl", hash = "sha256:8c1001e35d558e37a7860478d4eb79cabd89ed70e07b1d705b3dcab637d0000e", size = 24653960, upload-time = "2026-04-17T05:36:40.875Z" },
 ]
 
 [[package]]
