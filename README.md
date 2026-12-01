@@ -25,7 +25,7 @@
 - **간결한 API** — 체이닝 한 줄 `TTS().load(...).prepare()`
 - **소스 플러그형** — HuggingFace / S3 / 로컬 경로를 섞어서 사용 가능
 - **Thread-safe** — 싱글톤 서빙 (FastAPI 등) 에서 동기/비동기 양쪽 지원
-- **JP-Extra 모델** — Style-Bert-VITS2 JP-Extra (v2.7.0), DeBERTa JP
+- **JP-Extra 모델** — Style-Bert-VITS2 JP-Extra, DeBERTa JP
 - **영어→카타카나 자동 변환** — 22만 엔트리 외래어 사전 룩업 (의존성 없음)
 
 ## 설치
