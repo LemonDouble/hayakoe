@@ -162,6 +162,7 @@ audio = speaker.generate(
 `astream()` 을 호출하세요 (비동기 버전은 자동으로 별도 스레드로 오프로딩).
 
 ```python
+from contextlib import asynccontextmanager
 from enum import Enum
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import Response, StreamingResponse
@@ -173,15 +174,16 @@ class SpeakerName(str, Enum):
     F1 = "jvnv-F1-jp"
     M1 = "jvnv-M1-jp"
 
-app = FastAPI()
-
-@app.on_event("startup")
-def _load_tts() -> None:
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     tts = TTS(device="cuda")
     for name in SPEAKERS:
         tts.load(name)
     tts.prepare(warmup=True, compile=True)  # 화자 materialize + BERT compile + 워밍업
     app.state.tts = tts
+    yield
+
+app = FastAPI(lifespan=lifespan)
 
 def get_speaker(name: SpeakerName, request: Request) -> Speaker:
     return request.app.state.tts.speakers[name.value]

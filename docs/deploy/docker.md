@@ -185,7 +185,7 @@ jobs:
 :::
 
 ::: details GHCR 가 아닌 다른 레지스트리에 올리기
-- **Docker Hub** — `docker/login-action@v3` 의 `registry` 를 비우고 `username` / `password` 를 본인 계정으로. 태그는 `<user>/<image>:<tag>` 형식.
+- **Docker Hub** — `docker/login-action@v4` 의 `registry` 를 비우고 `username` / `password` 를 본인 계정으로. 태그는 `<user>/<image>:<tag>` 형식.
 - **사설 OCI 레지스트리** — `docker/build-push-action` 대신 `docker buildx build --output type=oci,dest=/tmp/image.tar` 로 OCI archive 를 먼저 뽑고, [`skopeo`](https://github.com/containers/skopeo) 로 최종 목적지에 복사하는 패턴이 깔끔합니다. 멀티 레지스트리 푸시·서명·복제가 자유롭습니다.
 :::
 
