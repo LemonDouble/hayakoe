@@ -258,6 +258,7 @@
   "publish.checkpoint.select_prompt": "チェックポイント選択 (品質レポートで確認した最適モデル)",
 
   "publish.deploy_name.prompt": "デプロイ話者名 (ランタイム load() の引数)",
+  "publish.deploy_name.invalid": "[error]デプロイ名に '/'、'\\'、'..' は使えません: {name}[/error]",
   "publish.destination.prompt": "どこからダウンロードできるようにしますか？",
   "publish.destination.hf": "HuggingFace Hub",
   "publish.destination.s3": "S3 (または S3 互換)",

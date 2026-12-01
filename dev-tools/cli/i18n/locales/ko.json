@@ -258,6 +258,7 @@
   "publish.checkpoint.select_prompt": "체크포인트 선택 (품질 리포트에서 확인한 최적 모델)",
 
   "publish.deploy_name.prompt": "배포 화자 이름 (런타임 load() 인자)",
+  "publish.deploy_name.invalid": "[error]배포 이름에는 '/', '\\', '..' 를 쓸 수 없습니다: {name}[/error]",
   "publish.destination.prompt": "어디서 다운로드 받을 수 있게 할까요?",
   "publish.destination.hf": "HuggingFace Hub",
   "publish.destination.s3": "S3 (또는 S3-호환)",

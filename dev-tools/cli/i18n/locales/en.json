@@ -258,6 +258,7 @@
   "publish.checkpoint.select_prompt": "Select checkpoint (the best model from the quality report)",
 
   "publish.deploy_name.prompt": "Deploy speaker name (runtime load() argument)",
+  "publish.deploy_name.invalid": "[error]Deploy name must not contain '/', '\\' or '..': {name}[/error]",
   "publish.destination.prompt": "Where should it be downloadable from?",
   "publish.destination.hf": "HuggingFace Hub",
   "publish.destination.s3": "S3 (or S3-compatible)",

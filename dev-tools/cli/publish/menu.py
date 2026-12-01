@@ -770,6 +770,10 @@ def publish_menu():
     )
     if not target_name:
         return
+    # 이름이 경로로 쓰이므로, '..' 이 들어가면 덮어쓰기 단계가 다른 화자까지 지운다.
+    if "/" in target_name or "\\" in target_name or ".." in target_name:
+        console.print(t("publish.deploy_name.invalid", name=target_name))
+        return
 
     # 목적지 종류
     label_hf = t("publish.destination.hf")

@@ -258,6 +258,7 @@
   "publish.checkpoint.select_prompt": "选择检查点（在质量报告中确认的最优模型）",
 
   "publish.deploy_name.prompt": "部署说话人名称（运行时 load() 的参数）",
+  "publish.deploy_name.invalid": "[error]部署名称不能包含 '/'、'\\' 或 '..': {name}[/error]",
   "publish.destination.prompt": "要从哪里下载？",
   "publish.destination.hf": "HuggingFace Hub",
   "publish.destination.s3": "S3（或 S3 兼容）",
