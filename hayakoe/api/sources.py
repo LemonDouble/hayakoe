@@ -14,6 +14,7 @@ URI 스킴 / 허용 형식:
 
 from __future__ import annotations
 
+import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -101,7 +102,8 @@ class S3Source:
                 "  pip install 'hayakoe[s3]'\n"
                 "S3-호환 엔드포인트는 AWS_ENDPOINT_URL_S3 환경변수로 설정하세요."
             ) from e
-        return boto3.client("s3")
+        # boto3 는 AWS_DEFAULT_REGION 만 읽는다. 문서와 dev-tools 가 쓰는 AWS_REGION 을 우선한다.
+        return boto3.client("s3", region_name=os.environ.get("AWS_REGION"))
 
     def _key_prefix(self, rel: str) -> str:
         parts = [p for p in [self.prefix, rel] if p]
