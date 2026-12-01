@@ -38,7 +38,7 @@ ONNX Runtime 은 모델을 로드할 때 [그래프 수준 최적화](https://on
 
 결론적으로, 추론에 최적화된 수학적으로 동일한 연산을 재구성해 더 빠르게 추론할 수 있게 만들어줍니다.
 
-Synthesizer 는 파라미터가 63 M 으로 작아 양자화의 메모리 이득이 제한적이고, Flow 레이어 (`rational_quadratic_spline`) 가 FP16 이하에서 수치적으로 불안정하여 양자화 대상에서 제외했습니다. 대신 ONNX 로만 export 하여 그래프 최적화 이득을 확보했습니다.
+Synthesizer 는 파라미터가 63 M 으로 작아 양자화의 메모리 이득이 제한적이고, FP16 에서는 Flow 레이어 (`rational_quadratic_spline`) 가 수치적으로 불안정하며, INT8 은 Conv1d 중심 구조라 dynamic quantization 이 거의 적용되지 않아 양자화 대상에서 제외했습니다. 대신 ONNX 로만 export 하여 그래프 최적화 이득을 확보했습니다.
 
 ### BERT 최적화
 
@@ -95,7 +95,8 @@ PyTorch FP32 CPU 에서의 실측 결과입니다 (5 회 평균).
 
 Synthesizer 는 양자화 대신 **ONNX 변환만** 적용했습니다.
 
-- VITS 의 Flow 레이어 (`rational_quadratic_spline`) 가 FP16 이하에서 부동소수점 오차로 인한 assertion error 를 일으켜 양자화가 불가능합니다.
+- FP16: VITS 의 Flow 레이어 (`rational_quadratic_spline`) 가 부동소수점 오차로 인한 assertion error 를 일으킵니다.
+- INT8: Conv1d 중심 구조라 dynamic quantization 이 거의 적용되지 않습니다 (Q8 로 export 해도 파일 크기가 FP32 와 거의 같습니다).
 - 파라미터 수가 63 M 으로 작아 양자화의 메모리 이득도 제한적입니다.
 
 대신 ONNX Runtime 으로 변환하여 앞서 설명한 그래프 수준 최적화 (kernel fusion · constant folding · 불필요 노드 제거) 를 Synthesizer 에도 동일하게 적용했습니다.
