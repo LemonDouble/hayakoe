@@ -89,6 +89,10 @@ dev = [
     "psutil>=7.2.2",
 ]
 
+# 보안 패치가 Python 3.11 이상에만 나오는 개발용 패키지가 있어, 라이브러리 지원 범위와 별도로 제한한다.
+[tool.uv.dependency-groups]
+dev = { requires-python = ">=3.11" }
+
 [tool.poe.tasks]
 preprocess = { cmd = "python dev-tools/preprocess/server.py", help = "전처리 GUI 서버 실행 (기본: http://localhost:8000)" }
 cli = { cmd = "python dev-tools/cli/main.py", help = "학습·품질 리포트·배포용 인터랙티브 CLI 실행" }
