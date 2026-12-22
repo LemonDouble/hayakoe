@@ -1,0 +1,4 @@
+allowBuilds:
+  esbuild: false
+overrides:
+  vite: "^6.4.6"
