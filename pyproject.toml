@@ -3,7 +3,7 @@ name = "hayakoe"
 version = "1.4.0"
 description = "HayaKoe — Fast ONNX-optimized Japanese TTS based on Style-Bert-VITS2"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = "AGPL-3.0-only AND LGPL-3.0-only AND GPL-3.0-only"
 license-files = ["LICENSE", "LGPL_LICENSE", "GPL_LICENSE"]
 authors = [
@@ -88,10 +88,6 @@ dev = [
     "poethepoet>=0.30",
     "psutil>=7.2.2",
 ]
-
-# 보안 패치가 Python 3.11 이상에만 나오는 개발용 패키지가 있어, 라이브러리 지원 범위와 별도로 제한한다.
-[tool.uv.dependency-groups]
-dev = { requires-python = ">=3.11" }
 
 [tool.poe.tasks]
 preprocess = { cmd = "python dev-tools/preprocess/server.py", help = "전처리 GUI 서버 실행 (기본: http://localhost:8000)" }
